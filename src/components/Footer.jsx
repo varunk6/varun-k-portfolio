@@ -16,7 +16,7 @@ export default function Footer() {
   ];
 
   return (
-    <footer className="relative bg-[#0A0908] text-[#F3EFE8] border-t border-[#201D18] pt-16 lg:pt-20 pb-28 md:pb-12 overflow-hidden">
+    <footer className="relative bg-[#05080F] text-[#F8FAFC] border-t border-[#16223A] pt-16 lg:pt-20 pb-28 md:pb-12 overflow-hidden">
       {/* Ambient background glow effects */}
       <div aria-hidden="true" className="absolute inset-0 pointer-events-none -z-10 overflow-hidden">
         <div className="absolute -top-24 left-1/4 w-96 h-96 rounded-full bg-orange/10 blur-[120px]" />
@@ -40,7 +40,7 @@ export default function Footer() {
               href="#contact"
               onClick={(e) => handleNavClick(e, "#contact")}
               data-cursor-hover
-              className="group inline-flex items-center gap-3 bg-orange text-bg font-semibold px-7 py-3.5 rounded-full hover:brightness-110 hover:shadow-[0_0_30px_rgba(255,122,51,0.4)] transition-all text-sm sm:text-base whitespace-nowrap"
+              className="group inline-flex items-center gap-3 bg-orange text-bg font-semibold px-7 py-3.5 rounded-full hover:brightness-110 hover:shadow-[0_0_30px_rgba(59,130,246,0.4)] transition-all text-sm sm:text-base whitespace-nowrap"
             >
               <span>Get in touch</span>
               <span className="text-lg transition-transform duration-300 group-hover:translate-x-1">→</span>

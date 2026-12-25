@@ -165,72 +165,6 @@ const projects = [
   {
     id: 6,
     num: "06",
-    title: "Cobra Game",
-    category: "GAMES",
-    categories: ["GAMES"],
-    description:
-      "Classic snake-style browser game with controls and score tracking.",
-    problem:
-      "Building a lightweight, nostalgic web game with low latency and clean collision detection in vanilla JavaScript.",
-    role: "Frontend Game Developer — Developed game loop, snake array grid logic, and keyboard input handling.",
-    highlights: [
-      "Snake Controls",
-      "Score Tracking",
-      "Collision Detection",
-      "Browser Gameplay",
-    ],
-    features: [
-      "Snake-style gameplay",
-      "Keyboard controls",
-      "Score tracking",
-      "Game-over system",
-      "Responsive browser experience",
-    ],
-    technologies: ["HTML", "CSS", "JavaScript"],
-    image: "/projects/cobra.jpg",
-    altText: "Cobra Game classic browser snake game interface",
-    mockup: "web",
-    github: "",
-    live: "",
-    status: "Completed",
-    featured: false,
-  },
-  {
-    id: 7,
-    num: "07",
-    title: "Ludo Queen",
-    category: "GAMES",
-    categories: ["GAMES"],
-    description:
-      "Interactive Ludo game with board, player movement, dice and turn-based gameplay.",
-    problem:
-      "Implementing multi-player turn logic, board coordinates, and dice probability on web browsers.",
-    role: "Game Developer — Created board state rendering, dice roll animation logic, and turn rotation.",
-    highlights: [
-      "Interactive Board",
-      "Dice Mechanism",
-      "Turn-based Play",
-      "Responsive UI",
-    ],
-    features: [
-      "Ludo board",
-      "Player movement",
-      "Dice-based gameplay",
-      "Turn-based interaction",
-      "Responsive game interface",
-    ],
-    technologies: ["HTML", "CSS", "JavaScript"],
-    image: "/projects/ludo.jpg",
-    altText: "Ludo Queen interactive board game interface",
-    mockup: "web",
-    github: "",
-    live: "",
-    status: "Built",
-    featured: false,
-  },
-  {
-    id: 8,
-    num: "08",
     title: "LifeMate",
     category: "ANDROID / PRODUCTIVITY",
     categories: ["ANDROID"],
@@ -264,8 +198,8 @@ const projects = [
     featured: false,
   },
   {
-    id: 9,
-    num: "09",
+    id: 7,
+    num: "07",
     title: "WhatsApp Agent",
     category: "AUTOMATION",
     categories: ["AUTOMATION"],
@@ -297,8 +231,8 @@ const projects = [
     featured: false,
   },
   {
-    id: 10,
-    num: "10",
+    id: 8,
+    num: "08",
     title: "AVR Stationery POS",
     subtitle: "Billing & Inventory Management Software",
     category: "FULL STACK / BUSINESS",
@@ -351,7 +285,6 @@ export const filterCategories = [
   "AI / ML",
   "BUSINESS",
   "AUTOMATION",
-  "GAMES",
 ];
 
 export default projects;

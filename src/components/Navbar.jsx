@@ -69,6 +69,7 @@ export default function Navbar() {
                   <a
                     href={link.href}
                     onClick={(e) => handleClick(e, link.href)}
+                    aria-current={isActive ? "location" : undefined}
                     data-cursor-hover
                     className="relative px-4 py-2 text-sm font-medium text-ink-soft hover:text-ink transition-colors"
                   >

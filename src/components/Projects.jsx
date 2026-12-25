@@ -1,609 +1,545 @@
-import { useMemo, useState, useEffect, useCallback, useRef } from "react";
-import { motion } from "framer-motion";
-import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
-import SectionHeading from "./SectionHeading";
-import ProjectCard from "./ProjectCard";
+import { useRef, useState } from "react";
+import {
+  AnimatePresence,
+  motion,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+  useTransform,
+} from "framer-motion";
+import {
+  ArrowUpRight,
+  ChevronLeft,
+  ChevronRight,
+  LayoutGrid,
+  Orbit,
+  Search,
+  Sparkles,
+  X,
+} from "lucide-react";
+import ImageLightboxModal from "./ImageLightboxModal";
 import ProjectModal from "./ProjectModal";
+import SectionHeading from "./SectionHeading";
 import projects, { filterCategories } from "../data/projects";
+import "./Projects.css";
 
-export default function Projects({
-  activeProject: externalActiveProject,
-  onOpen: externalOnOpen,
-  onOpenLightbox,
-}) {
+const ckdPreview = {
+  id: "ckd-predict-preview",
+  num: "09",
+  title: "CKD Predict",
+  category: "AI / ML",
+  categories: ["AI / ML"],
+  description:
+    "Machine-learning web interface preview for chronic kidney disease prediction and screening.",
+  technologies: ["Python", "Machine Learning"],
+  image: "/projects/ckd-predict.webp",
+  status: "Preview",
+  isPreviewOnly: true,
+};
+
+const featuredFirst = [
+  ...projects.filter((p) => p.featured),
+  ...projects.filter((p) => !p.featured),
+];
+const showcaseProjects = [...featuredFirst, ckdPreview];
+const ckdImages = [ckdPreview.image];
+
+const ORBIT_RX = 420;
+const ORBIT_RY = 230;
+
+function OrbitCard({ project, index, total, angleValue, isHovered, onHover, onOpen }) {
+  const baseDeg = (index / Math.max(total, 1)) * 360 - 90;
+
+  const x = useTransform(angleValue, (offset) => {
+    const rad = ((baseDeg + offset) * Math.PI) / 180;
+    return Math.cos(rad) * ORBIT_RX;
+  });
+
+  const y = useTransform(angleValue, (offset) => {
+    const rad = ((baseDeg + offset) * Math.PI) / 180;
+    return Math.sin(rad) * ORBIT_RY;
+  });
+
+  const scale = useTransform(angleValue, (offset) => {
+    const rad = ((baseDeg + offset) * Math.PI) / 180;
+    // Slight 3D orbital depth: bottom front is closest (1.06), top back is slightly further (0.9)
+    const depth = (Math.sin(rad) + 1) / 2;
+    return 0.9 + depth * 0.16;
+  });
+
+  const opacity = useTransform(angleValue, (offset) => {
+    const rad = ((baseDeg + offset) * Math.PI) / 180;
+    const depth = (Math.sin(rad) + 1) / 2;
+    return 0.78 + depth * 0.22;
+  });
+
+  const zIndex = useTransform(angleValue, (offset) => {
+    const rad = ((baseDeg + offset) * Math.PI) / 180;
+    const depth = Math.round(((Math.sin(rad) + 1) / 2) * 18);
+    return 5 + depth;
+  });
+
+  const displayNum = String(index + 1).padStart(2, "0");
+
+  return (
+    <motion.div
+      style={{ x, y, scale, opacity, zIndex }}
+      className={`orbit-card-slot ${isHovered ? "!z-40" : ""}`}
+      onMouseEnter={() => onHover(project)}
+      onMouseLeave={() => onHover(null)}
+    >
+      <button
+        type="button"
+        onClick={() => onOpen(project)}
+        onFocus={() => onHover(project)}
+        onBlur={() => onHover(null)}
+        aria-label={`View ${project.title} ${project.isPreviewOnly ? "preview" : "case study"}`}
+        aria-haspopup="dialog"
+        data-cursor-hover
+        className={`orbit-card group focus-visible:outline-2 focus-visible:outline-orange focus-visible:outline-offset-3 ${
+          isHovered ? "orbit-card--front" : ""
+        }`}
+      >
+        <div className="orbit-card__media">
+          <img
+            src={project.image}
+            alt={project.altText || `${project.title} preview`}
+            width="320"
+            height="180"
+            loading={index < 4 ? "eager" : "lazy"}
+            decoding="async"
+          />
+          <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-bg/85 backdrop-blur-md font-mono text-[9px] font-semibold text-orange border border-border-soft">
+            {displayNum}
+          </span>
+        </div>
+
+        <div className="px-2.5 py-2 flex items-center justify-between gap-1.5">
+          <div className="min-w-0">
+            <h3 className="font-display font-semibold text-[11px] leading-tight text-ink group-hover:text-orange transition-colors truncate">
+              {project.title}
+            </h3>
+            <p className="font-mono text-[9px] uppercase tracking-wider text-ink-muted truncate mt-0.5">
+              {project.category}
+            </p>
+          </div>
+          <ArrowUpRight
+            size={12}
+            aria-hidden="true"
+            className="text-ink-muted group-hover:text-orange shrink-0 transition-colors"
+          />
+        </div>
+      </button>
+    </motion.div>
+  );
+}
+
+function ScrollOrbitStage({ projectsList, onOpen }) {
+  const scrollWrapRef = useRef(null);
+  const reducedMotion = useReducedMotion();
+  const [hoveredProject, setHoveredProject] = useState(null);
+  const [manualStep, setManualStep] = useState(0);
+
+  const stepDeg = 360 / Math.max(projectsList.length, 1);
+
+  const { scrollYProgress } = useScroll({
+    target: scrollWrapRef,
+    offset: ["start start", "end end"],
+  });
+
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 90,
+    damping: 26,
+    mass: 0.45,
+  });
+
+  const combinedAngle = useTransform(smoothProgress, (p) => {
+    const scrollAngle = reducedMotion ? 0 : p * 360;
+    return scrollAngle + manualStep * stepDeg;
+  });
+
+  const centerProject = hoveredProject || projectsList[0];
+
+  return (
+    <div ref={scrollWrapRef} className="relative h-[220vh]">
+      <div className="sticky top-16 min-h-[calc(100svh-4rem)] flex flex-col items-center justify-center py-4 overflow-hidden">
+        <div className="orbit-stage">
+          <div className="orbit-scale-wrap">
+            {/* Solar System Concentric Rings */}
+            <div className="orbit-track orbit-track--outer" aria-hidden="true" />
+            <div className="orbit-track orbit-track--main" aria-hidden="true" />
+            <div className="orbit-track orbit-track--inner" aria-hidden="true" />
+            <div className="orbit-track orbit-track--core" aria-hidden="true" />
+
+            {/* Decorative Mini Planets orbiting the Sun Hub */}
+            <div className="orbit-mini-planet-ring" aria-hidden="true">
+              <span
+                className="orbit-mini-planet w-2.5 h-2.5"
+                style={{
+                  background: "radial-gradient(circle at 35% 35%, #7dd3fc, #1d6fa5)",
+                  boxShadow: "0 0 10px rgba(56, 189, 248, 0.7)",
+                }}
+              />
+            </div>
+            <div className="orbit-mini-planet-ring orbit-mini-planet-ring--rev" aria-hidden="true">
+              <span
+                className="orbit-mini-planet w-2 h-2"
+                style={{
+                  background: "radial-gradient(circle at 35% 35%, #f8fafc, #60a5fa)",
+                  boxShadow: "0 0 10px rgba(147, 197, 253, 0.85)",
+                }}
+              />
+            </div>
+
+            {/* Central Glowing Sun Hub displaying the hovered/active project */}
+            {centerProject && (
+              <button
+                type="button"
+                onClick={() => onOpen(centerProject)}
+                data-cursor-hover
+                aria-label={`Open ${centerProject.title}`}
+                className="orbit-sun-hub group cursor-pointer focus-visible:outline-2 focus-visible:outline-orange focus-visible:outline-offset-4"
+              >
+                <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-orange font-semibold">
+                  {hoveredProject ? "Selected Orbit" : "Scroll to Orbit"}
+                </span>
+                <span className="mt-1.5 font-display font-bold text-sm leading-snug text-ink group-hover:text-orange transition-colors line-clamp-2">
+                  {centerProject.title}
+                </span>
+                <span className="mt-1 font-mono text-[9px] uppercase tracking-wider text-ink-muted">
+                  {centerProject.category}
+                </span>
+                <span className="mt-2 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-orange text-bg font-mono text-[9px] font-semibold uppercase tracking-wider">
+                  Open <ArrowUpRight size={10} />
+                </span>
+              </button>
+            )}
+
+            {/* Rotating Ring of Normal-Sized Project Cards */}
+            {projectsList.map((project, index) => (
+              <OrbitCard
+                key={project.id}
+                project={project}
+                index={index}
+                total={projectsList.length}
+                angleValue={combinedAngle}
+                isHovered={hoveredProject?.id === project.id}
+                onHover={setHoveredProject}
+                onOpen={onOpen}
+              />
+            ))}
+          </div>
+        </div>
+
+        {/* Manual Step Controls */}
+        <div className="mt-1 flex items-center gap-3 z-30">
+          <button
+            type="button"
+            onClick={() => setManualStep((s) => s + 1)}
+            aria-label="Rotate projects clockwise"
+            data-cursor-hover
+            className="flex items-center justify-center w-9 h-9 rounded-full bg-surface border border-border-soft text-ink-soft hover:text-orange hover:border-orange/50 transition-colors"
+          >
+            <ChevronLeft size={16} />
+          </button>
+          <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-muted select-none">
+            Scroll down or click to rotate • {projectsList.length} projects
+          </span>
+          <button
+            type="button"
+            onClick={() => setManualStep((s) => s - 1)}
+            aria-label="Rotate projects counter-clockwise"
+            data-cursor-hover
+            className="flex items-center justify-center w-9 h-9 rounded-full bg-surface border border-border-soft text-ink-soft hover:text-orange hover:border-orange/50 transition-colors"
+          >
+            <ChevronRight size={16} />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ProjectCardItem({ project, index, onOpen }) {
+  const reducedMotion = useReducedMotion();
+  const displayNum = String(index + 1).padStart(2, "0");
+
+  return (
+    <motion.li
+      layout
+      initial={reducedMotion ? false : { opacity: 0, y: 20 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      exit={reducedMotion ? undefined : { opacity: 0, scale: 0.96 }}
+      viewport={{ once: true, amount: 0.12 }}
+      transition={
+        reducedMotion
+          ? { duration: 0 }
+          : { duration: 0.42, delay: Math.min(index * 0.04, 0.24), ease: [0.22, 1, 0.36, 1] }
+      }
+      className="h-full"
+    >
+      <button
+        type="button"
+        onClick={() => onOpen(project)}
+        aria-label={`View ${project.title} ${project.isPreviewOnly ? "preview" : "case study"}`}
+        aria-haspopup="dialog"
+        data-cursor-hover
+        className="project-card group focus-visible:outline-2 focus-visible:outline-orange focus-visible:outline-offset-3"
+      >
+        <div className="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-border-soft bg-surface-2/55">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="font-mono text-[11px] font-medium text-orange shrink-0">
+              {displayNum}
+            </span>
+            <span className="h-3 w-px bg-border shrink-0" aria-hidden="true" />
+            <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted truncate">
+              {project.category}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            {project.featured && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-orange-soft border border-orange/30 font-mono text-[9px] uppercase tracking-wider text-orange">
+                <Sparkles size={9} aria-hidden="true" />
+                Featured
+              </span>
+            )}
+            <span
+              aria-hidden="true"
+              className="flex items-center justify-center w-6.5 h-6.5 rounded-full border border-border-soft text-ink-muted transition-all duration-300 group-hover:bg-orange group-hover:border-orange group-hover:text-bg"
+            >
+              <ArrowUpRight size={13} />
+            </span>
+          </div>
+        </div>
+
+        <div className="project-card__media">
+          <img
+            src={project.image}
+            alt={project.altText || `${project.title} preview`}
+            width="640"
+            height="400"
+            loading={index < 3 ? "eager" : "lazy"}
+            decoding="async"
+          />
+          {project.status && (
+            <span className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-bg/85 backdrop-blur-md border border-border-soft font-mono text-[10px] tracking-wide text-ink-soft">
+              <span className="w-1.5 h-1.5 rounded-full bg-orange" aria-hidden="true" />
+              {project.status}
+            </span>
+          )}
+        </div>
+
+        <div className="flex flex-col flex-1 p-5">
+          <h3 className="font-display font-semibold text-lg tracking-tight text-ink group-hover:text-orange transition-colors">
+            {project.title}
+          </h3>
+
+          {project.description && (
+            <p className="mt-2 text-sm text-ink-soft leading-relaxed line-clamp-2 flex-1">
+              {project.description}
+            </p>
+          )}
+
+          {project.technologies?.length > 0 && (
+            <div className="mt-4 pt-3 border-t border-border-soft/70 flex flex-wrap items-center gap-1.5">
+              {project.technologies.slice(0, 3).map((tech) => (
+                <span
+                  key={tech}
+                  className="px-2 py-0.5 rounded-md bg-surface-2/85 border border-border-soft/70 font-mono text-[10px] text-ink-muted"
+                >
+                  {tech}
+                </span>
+              ))}
+              {project.technologies.length > 3 && (
+                <span className="px-1.5 py-0.5 font-mono text-[10px] text-ink-muted">
+                  +{project.technologies.length - 3}
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+      </button>
+    </motion.li>
+  );
+}
+
+export default function Projects({ activeProject, onOpen }) {
   const [filter, setFilter] = useState("ALL");
   const [searchQuery, setSearchQuery] = useState("");
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [_direction, setDirection] = useState(1);
-  const [isHovered, setIsHovered] = useState(false);
-  const [isFocused, setIsFocused] = useState(false);
-  const [userInteracted, setUserInteracted] = useState(false);
-  const [internalActiveProject, setInternalActiveProject] = useState(null);
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(() => {
-    if (typeof window !== "undefined") {
-      return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    }
-    return false;
+  const [viewMode, setViewMode] = useState("orbit");
+  const [internalProject, setInternalProject] = useState(null);
+  const [showCkdPreview, setShowCkdPreview] = useState(false);
+
+  const query = searchQuery.trim().toLowerCase();
+
+  const filteredProjects = showcaseProjects.filter((project) => {
+    const matchesCategory = filter === "ALL" || project.categories.includes(filter);
+    const searchableContent = [
+      project.title,
+      project.description,
+      project.category,
+      project.status,
+      ...(project.technologies ?? []),
+      ...(project.features ?? []),
+    ]
+      .join(" ")
+      .toLowerCase();
+
+    return matchesCategory && searchableContent.includes(query);
   });
-  const [isTabVisible, setIsTabVisible] = useState(true);
-  const [viewportWidth, setViewportWidth] = useState(
-    typeof window !== "undefined" ? window.innerWidth : 1200
-  );
 
-  // Touch swipe tracking
-  const touchStartX = useRef(0);
-  const touchStartY = useRef(0);
-  const touchDeltaX = useRef(0);
-  const showcaseRef = useRef(null);
-
-  const activeProject = externalActiveProject !== undefined ? externalActiveProject : internalActiveProject;
-  const handleOpen = externalOnOpen || setInternalActiveProject;
-
-  // Filtered projects list
-  const filteredProjects = useMemo(() => {
-    return projects.filter((p) => {
-      const matchesCategory = filter === "ALL" || p.categories.includes(filter);
-      if (!matchesCategory) return false;
-
-      if (!searchQuery.trim()) return true;
-
-      const q = searchQuery.toLowerCase();
-      const matchTitle = p.title.toLowerCase().includes(q);
-      const matchDesc = p.description.toLowerCase().includes(q);
-      const matchTech = p.technologies.some((t) => t.toLowerCase().includes(q));
-      const matchCat = p.category.toLowerCase().includes(q);
-      const matchFeatures = p.features ? p.features.some((f) => f.toLowerCase().includes(q)) : false;
-      const matchStatus = p.status ? p.status.toLowerCase().includes(q) : false;
-
-      return matchTitle || matchDesc || matchTech || matchCat || matchFeatures || matchStatus;
-    });
-  }, [filter, searchQuery]);
-
-  // Reset index safely when filter or search changes
-  useEffect(() => {
-    setCurrentIndex(0);
-    setDirection(1);
-  }, [filter, searchQuery]);
-
-  // Safe current index clamped to filtered length
-  const safeIndex = Math.min(currentIndex, Math.max(0, filteredProjects.length - 1));
-
-  // Viewport resize tracking
-  useEffect(() => {
-    const handleResize = () => setViewportWidth(window.innerWidth);
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
-
-  // Tab visibility detection
-  useEffect(() => {
-    const handleVisibility = () => {
-      setIsTabVisible(document.visibilityState === "visible");
-    };
-    document.addEventListener("visibilitychange", handleVisibility);
-    return () => document.removeEventListener("visibilitychange", handleVisibility);
-  }, []);
-
-  // Reduced motion detection
-  useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const handler = (e) => setPrefersReducedMotion(e.matches);
-    mq.addEventListener("change", handler);
-    return () => mq.removeEventListener("change", handler);
-  }, []);
-
-  // Navigation handlers
-  const handlePrev = useCallback(() => {
-    setDirection(-1);
-    setCurrentIndex((prev) => (prev > 0 ? prev - 1 : filteredProjects.length - 1));
-  }, [filteredProjects.length]);
-
-  const handleNext = useCallback(() => {
-    setDirection(1);
-    setCurrentIndex((prev) => (prev < filteredProjects.length - 1 ? prev + 1 : 0));
-  }, [filteredProjects.length]);
-
-  const handleJump = useCallback(
-    (index) => {
-      setDirection(index > safeIndex ? 1 : -1);
-      setCurrentIndex(index);
-    },
-    [safeIndex]
-  );
-
-  // Automatic horizontal movement (4.5s interval)
-  const isAutoPlayActive =
-    !isHovered &&
-    !isFocused &&
-    !userInteracted &&
-    !prefersReducedMotion &&
-    !activeProject &&
-    isTabVisible &&
-    filteredProjects.length > 1;
-
-  useEffect(() => {
-    if (!isAutoPlayActive) return;
-
-    const timer = setInterval(() => {
-      setDirection(1);
-      setCurrentIndex((prev) => (prev < filteredProjects.length - 1 ? prev + 1 : 0));
-    }, 4500);
-
-    return () => clearInterval(timer);
-  }, [isAutoPlayActive, filteredProjects.length]);
-
-  // Temporary pause reset after manual user interaction
-  useEffect(() => {
-    if (!userInteracted) return;
-    const timeout = setTimeout(() => setUserInteracted(false), 7000);
-    return () => clearTimeout(timeout);
-  }, [userInteracted, safeIndex]);
-
-  const currentProject = filteredProjects[safeIndex] || filteredProjects[0];
-
-  // Keyboard navigation: Left/Right Arrow, Enter/Space
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      const activeEl = document.activeElement;
-      const isInput =
-        activeEl &&
-        (activeEl.tagName === "INPUT" ||
-          activeEl.tagName === "TEXTAREA" ||
-          activeEl.tagName === "SELECT" ||
-          activeEl.isContentEditable);
-
-      if (isInput || activeProject) return;
-
-      if (e.key === "ArrowLeft") {
-        e.preventDefault();
-        setUserInteracted(true);
-        handlePrev();
-      } else if (e.key === "ArrowRight") {
-        e.preventDefault();
-        setUserInteracted(true);
-        handleNext();
-      } else if (e.key === "Enter" || e.key === " ") {
-        if (activeEl && (activeEl.tagName === "BUTTON" || activeEl.tagName === "A")) {
-          return;
-        }
-        if (currentProject) {
-          e.preventDefault();
-          handleOpen(currentProject);
-        }
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [handlePrev, handleNext, activeProject, currentProject, handleOpen]);
-
-  // Touch Swipe Handlers for Mobile
-  const handleTouchStart = (e) => {
-    touchStartX.current = e.touches[0].clientX;
-    touchStartY.current = e.touches[0].clientY;
-    touchDeltaX.current = 0;
-    setIsHovered(true);
-  };
-
-  const handleTouchMove = (e) => {
-    touchDeltaX.current = e.touches[0].clientX - touchStartX.current;
-  };
-
-  const handleTouchEnd = () => {
-    setIsHovered(false);
-    const deltaX = touchDeltaX.current;
-    if (Math.abs(deltaX) > 40) {
-      setUserInteracted(true);
-      if (deltaX < 0) {
-        handleNext();
-      } else {
-        handlePrev();
-      }
+  const openCaseStudy = onOpen ?? setInternalProject;
+  const handleOpen = (project) => {
+    if (project === ckdPreview) {
+      setShowCkdPreview(true);
+    } else {
+      openCaseStudy(project);
     }
   };
-
-  // Circular relative offset calculation
-  const getRelativeOffset = useCallback(
-    (index) => {
-      const total = filteredProjects.length;
-      if (total <= 1) return 0;
-      let diff = index - safeIndex;
-      while (diff > total / 2) diff -= total;
-      while (diff < -total / 2) diff += total;
-      return diff;
-    },
-    [filteredProjects.length, safeIndex]
-  );
-
-  // Responsive values for compact cinematic layout
-  const { xOffset, rotateY, rotateZ, sideScale, sideOpacity } = useMemo(() => {
-    if (viewportWidth >= 1200) {
-      return { xOffset: 330, rotateY: 10, rotateZ: 5, sideScale: 0.84, sideOpacity: 0.40 };
-    }
-    if (viewportWidth >= 768) {
-      return { xOffset: 250, rotateY: 8, rotateZ: 4, sideScale: 0.84, sideOpacity: 0.40 };
-    }
-    if (viewportWidth >= 480) {
-      return { xOffset: 130, rotateY: 6, rotateZ: 3, sideScale: 0.86, sideOpacity: 0.30 };
-    }
-    return { xOffset: 95, rotateY: 5, rotateZ: 2, sideScale: 0.88, sideOpacity: 0.25 };
-  }, [viewportWidth]);
-
-  // Spring transition config
-  const springTransition = prefersReducedMotion
-    ? { duration: 0.25, ease: "easeOut" }
-    : {
-        type: "spring",
-        stiffness: 280,
-        damping: 28,
-        mass: 0.88,
-      };
-
-  // Card motion styles based on relative offset
-  const getCardStyle = useCallback(
-    (offset) => {
-      if (prefersReducedMotion) {
-        if (offset === 0) {
-          return { x: 0, scale: 1, opacity: 1, rotateY: 0, rotateZ: 0, zIndex: 10, filter: "blur(0px)" };
-        }
-        if (offset === -1) {
-          return { x: -30, scale: 0.95, opacity: 0.2, rotateY: 0, rotateZ: 0, zIndex: 5, filter: "blur(0px)" };
-        }
-        if (offset === 1) {
-          return { x: 30, scale: 0.95, opacity: 0.2, rotateY: 0, rotateZ: 0, zIndex: 5, filter: "blur(0px)" };
-        }
-        return { x: 0, scale: 0.9, opacity: 0, rotateY: 0, rotateZ: 0, zIndex: 1, filter: "blur(0px)" };
-      }
-
-      if (offset === 0) {
-        return {
-          x: 0,
-          scale: 1,
-          opacity: 1,
-          rotateY: 0,
-          rotateZ: 0,
-          zIndex: 10,
-          filter: "blur(0px)",
-        };
-      } else if (offset === -1) {
-        return {
-          x: -xOffset,
-          scale: sideScale,
-          opacity: sideOpacity,
-          rotateY: rotateY,
-          rotateZ: -rotateZ,
-          zIndex: 5,
-          filter: "blur(1.2px)",
-        };
-      } else if (offset === 1) {
-        return {
-          x: xOffset,
-          scale: sideScale,
-          opacity: sideOpacity,
-          rotateY: -rotateY,
-          rotateZ: rotateZ,
-          zIndex: 5,
-          filter: "blur(1.2px)",
-        };
-      } else if (offset < -1) {
-        return {
-          x: -xOffset * 1.55,
-          scale: sideScale * 0.85,
-          opacity: 0,
-          rotateY: rotateY * 1.2,
-          rotateZ: -rotateZ * 1.3,
-          zIndex: 1,
-          filter: "blur(3px)",
-        };
-      } else {
-        return {
-          x: xOffset * 1.55,
-          scale: sideScale * 0.85,
-          opacity: 0,
-          rotateY: -rotateY * 1.2,
-          rotateZ: rotateZ * 1.3,
-          zIndex: 1,
-          filter: "blur(3px)",
-        };
-      }
-    },
-    [prefersReducedMotion, xOffset, rotateY, rotateZ, sideScale, sideOpacity]
-  );
-
-  // Result count label
-  const resultCountLabel = useMemo(() => {
-    const isFiltered = filter !== "ALL" || searchQuery.trim().length > 0;
-    const count = filteredProjects.length;
-    if (isFiltered) {
-      return `${count} ${count === 1 ? "project found" : "projects found"}`;
-    }
-    return `${count} projects`;
-  }, [filter, searchQuery, filteredProjects.length]);
 
   return (
     <section
       id="projects"
-      className="relative py-16 sm:py-20 md:py-24 pb-24 md:pb-28 overflow-hidden"
+      className="relative py-24 md:py-28 border-y border-border-soft/70"
+      aria-labelledby="projects-heading"
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12">
-        {/* Section Header */}
-        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-8">
-          <SectionHeading
-            number="02"
-            label="SELECTED WORK"
-            title="Featured"
-            accent="Projects"
-            subtitle="Explore high-impact web apps, practical systems, and machine-learning projects."
-          />
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-surface border border-border-soft font-mono text-xs sm:text-sm text-ink-soft whitespace-nowrap shadow-sm">
-            <span className="font-bold text-orange text-base sm:text-lg">
-              {filteredProjects.length}
-            </span>
-            <span className="uppercase">{resultCountLabel}</span>
-          </div>
-        </div>
+      {/* Subtle Solar Backdrop for Mobile / Grid View */}
+      <div className="solar-mobile-backdrop lg:hidden" aria-hidden="true">
+        <span className="solar-mobile-sun" />
+        <div className="solar-mobile-orbit" style={{ "--m-orbit": "180px", "--m-dur": "22s" }} />
+        <div className="solar-mobile-orbit" style={{ "--m-orbit": "300px", "--m-dur": "36s" }} />
+        <div className="solar-mobile-orbit" style={{ "--m-orbit": "430px", "--m-dur": "52s" }} />
+      </div>
 
-        {/* Search Bar & Category Filter Pills */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8 md:mb-10">
-          <div className="flex flex-wrap gap-2">
-            {filterCategories.map((cat) => (
+      <div className="relative z-10 max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
+        {/* Top Header Row */}
+        <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
+          <div id="projects-heading">
+            <SectionHeading
+              label="SOLAR SHOWCASE"
+              title="Projects"
+              accent="& Builds"
+              subtitle="Scroll to orbit through every project around the center, or switch to grid view anytime."
+            />
+          </div>
+
+          <div className="flex items-center gap-3 self-start lg:self-end">
+            <span
+              role="status"
+              className="font-mono text-xs tracking-wider text-ink-muted px-3 py-1.5 rounded-full bg-surface/85 backdrop-blur-md border border-border-soft"
+            >
+              <span className="text-orange font-semibold">{filteredProjects.length}</span>{" "}
+              {filteredProjects.length === 1 ? "project" : "projects"}
+            </span>
+
+            {/* Orbit / Grid Toggle (desktop) */}
+            <div
+              role="group"
+              aria-label="Projects layout view"
+              className="hidden lg:inline-flex items-center p-1 rounded-full bg-surface/85 backdrop-blur-md border border-border-soft"
+            >
               <button
-                key={cat}
-                onClick={() => {
-                  setFilter(cat);
-                  setUserInteracted(true);
-                }}
-                data-cursor-hover
                 type="button"
-                className={`text-xs font-mono tracking-wide px-4 py-2 rounded-full border transition-all ${
-                  filter === cat
-                    ? "bg-orange text-bg border-orange font-semibold shadow-[0_0_20px_rgba(255,122,51,0.3)]"
-                    : "border-border-soft bg-surface/60 text-ink-muted hover:text-ink hover:border-border"
+                onClick={() => setViewMode("orbit")}
+                aria-pressed={viewMode === "orbit"}
+                aria-label="Solar orbit view"
+                data-cursor-hover
+                className={`p-2 rounded-full transition-colors ${
+                  viewMode === "orbit"
+                    ? "bg-orange text-bg"
+                    : "text-ink-muted hover:text-ink"
                 }`}
               >
-                {cat}
+                <Orbit size={15} />
               </button>
-            ))}
-          </div>
-
-          <div className="relative w-full md:w-72 shrink-0">
-            <div className="relative flex items-center">
-              <Search
-                size={16}
-                className="absolute left-3.5 text-ink-muted pointer-events-none"
-              />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                onFocus={() => setIsHovered(true)}
-                onBlur={() => setIsHovered(false)}
-                placeholder="Search projects (React, Python...)..."
-                className="w-full bg-surface border border-border-soft rounded-full pl-9 pr-9 py-2 text-xs font-mono text-ink placeholder:text-ink-muted focus:border-orange focus:outline-none transition-colors"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery("")}
-                  aria-label="Clear search"
-                  className="absolute right-3 text-ink-muted hover:text-orange transition-colors"
-                >
-                  <X size={14} />
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => setViewMode("grid")}
+                aria-pressed={viewMode === "grid"}
+                aria-label="Grid view"
+                data-cursor-hover
+                className={`p-2 rounded-full transition-colors ${
+                  viewMode === "grid"
+                    ? "bg-orange text-bg"
+                    : "text-ink-muted hover:text-ink"
+                }`}
+              >
+                <LayoutGrid size={15} />
+              </button>
             </div>
           </div>
         </div>
 
-        {/* COMPACT CINEMATIC CAROUSEL CONTAINER */}
-        {filteredProjects.length > 0 ? (
-          <div
-            ref={showcaseRef}
-            onMouseEnter={() => setIsHovered(true)}
-            onMouseLeave={() => setIsHovered(false)}
-            onFocusCapture={() => setIsFocused(true)}
-            onBlurCapture={() => setIsFocused(false)}
-            onTouchStart={handleTouchStart}
-            onTouchMove={handleTouchMove}
-            onTouchEnd={handleTouchEnd}
-            className="relative py-4"
-          >
-            {/* Soft Ambient Spotlight Behind Active Card */}
-            <div
-              className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[420px] h-[420px] rounded-full bg-[radial-gradient(circle,rgba(255,122,51,0.08)_0%,transparent_70%)] pointer-events-none blur-2xl"
-              aria-hidden="true"
-            />
-
-            {/* Elegant Side Navigation Arrows (Positioned comfortably away from cards) */}
-            {filteredProjects.length > 1 && (
-              <>
+        {/* Filter Pills + Search Toolbar */}
+        <div className="mt-8 flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-6 border-b border-border-soft/80">
+          <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Filter projects by category">
+            {filterCategories.map((category) => {
+              const isActive = filter === category;
+              return (
                 <button
+                  key={category}
                   type="button"
-                  onClick={() => {
-                    setUserInteracted(true);
-                    handlePrev();
-                  }}
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => setFilter(category)}
                   data-cursor-hover
-                  aria-label="Previous project"
-                  className="absolute left-2 sm:left-6 md:left-10 lg:left-14 top-1/2 -translate-y-1/2 z-40 flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-full border border-border-soft bg-surface/90 backdrop-blur-md text-ink-soft hover:text-orange hover:border-orange/50 transition-all shadow-md focus-visible:ring-2 focus-visible:ring-orange"
+                  className={`relative px-3.5 py-1.5 rounded-full font-mono text-[11px] tracking-wider uppercase transition-colors ${
+                    isActive
+                      ? "text-bg font-semibold"
+                      : "text-ink-muted bg-surface/85 backdrop-blur-md border border-border-soft hover:text-ink hover:border-orange/40"
+                  }`}
                 >
-                  <ChevronLeft size={20} />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setUserInteracted(true);
-                    handleNext();
-                  }}
-                  data-cursor-hover
-                  aria-label="Next project"
-                  className="absolute right-2 sm:right-6 md:right-10 lg:right-14 top-1/2 -translate-y-1/2 z-40 flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-full border border-border-soft bg-surface/90 backdrop-blur-md text-ink-soft hover:text-orange hover:border-orange/50 transition-all shadow-md focus-visible:ring-2 focus-visible:ring-orange"
-                >
-                  <ChevronRight size={20} />
-                </button>
-              </>
-            )}
-
-            {/* Viewport with 3D Perspective */}
-            <div
-              className="relative w-full my-2 select-none overflow-hidden md:overflow-visible"
-              style={{
-                perspective: "1200px",
-                transformStyle: "preserve-3d",
-              }}
-            >
-              {/* Invisible Layout Spacer establishing compact container height */}
-              {currentProject && (
-                <div
-                  className="invisible pointer-events-none w-full max-w-[340px] sm:max-w-[350px] md:max-w-[360px] mx-auto px-2"
-                  aria-hidden="true"
-                >
-                  <ProjectCard
-                    project={currentProject}
-                    index={projects.findIndex((p) => p.id === currentProject.id)}
-                    _total={filteredProjects.length}
-                    onOpen={() => {}}
-                    isActive={true}
-                    isSpacer={true}
-                  />
-                </div>
-              )}
-
-              {/* 3D Layered Carousel Deck */}
-              <div
-                className="absolute inset-0 flex items-center justify-center pointer-events-none"
-                style={{ transformStyle: "preserve-3d" }}
-              >
-                {filteredProjects.map((project, idx) => {
-                  const offset = getRelativeOffset(idx);
-                  const isVisible = Math.abs(offset) <= 2;
-                  const isCurrent = offset === 0;
-                  const isPrev = offset === -1;
-                  const isNext = offset === 1;
-
-                  return (
-                    <motion.div
-                      key={project.id}
-                      initial={false}
-                      animate={getCardStyle(offset)}
-                      transition={springTransition}
-                      drag={isCurrent && filteredProjects.length > 1 && !prefersReducedMotion ? "x" : false}
-                      dragConstraints={{ left: 0, right: 0 }}
-                      dragElastic={0.25}
-                      onDragEnd={(_e, info) => {
-                        const swipeThreshold = 40;
-                        const velocityThreshold = 250;
-                        if (info.offset.x < -swipeThreshold || info.velocity.x < -velocityThreshold) {
-                          setUserInteracted(true);
-                          handleNext();
-                        } else if (info.offset.x > swipeThreshold || info.velocity.x > velocityThreshold) {
-                          setUserInteracted(true);
-                          handlePrev();
-                        }
-                      }}
-                      style={{
-                        transformStyle: "preserve-3d",
-                        display: Math.abs(offset) > 2 ? "none" : "block",
-                      }}
-                      className={`absolute top-0 left-0 right-0 mx-auto w-full max-w-[340px] sm:max-w-[350px] md:max-w-[360px] px-2 ${
-                        isCurrent
-                          ? "pointer-events-auto cursor-pointer"
-                          : isVisible
-                          ? "pointer-events-auto cursor-pointer"
-                          : "pointer-events-none"
-                      }`}
-                      onClick={() => {
-                        if (isPrev) {
-                          setUserInteracted(true);
-                          handlePrev();
-                        } else if (isNext) {
-                          setUserInteracted(true);
-                          handleNext();
-                        }
-                      }}
-                    >
-                      <ProjectCard
-                        project={project}
-                        index={projects.findIndex((p) => p.id === project.id)}
-                        _total={filteredProjects.length}
-                        onOpen={handleOpen}
-                        onOpenLightbox={onOpenLightbox}
-                        isActive={isCurrent}
-                        isPrev={isPrev}
-                        isNext={isNext}
-                        onClickPeek={() => {
-                          setUserInteracted(true);
-                          if (isPrev) handlePrev();
-                          if (isNext) handleNext();
-                        }}
-                      />
-                    </motion.div>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* PAGINATION & STATUS INDICATORS ROW */}
-            {filteredProjects.length > 1 && (
-              <div className="mt-6 flex flex-col items-center gap-3">
-                {/* Small Elegant Dots */}
-                <div className="flex items-center gap-2">
-                  {filteredProjects.map((p, idx) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() => {
-                        setUserInteracted(true);
-                        handleJump(idx);
-                      }}
-                      data-cursor-hover
-                      aria-label={`Go to project ${idx + 1}`}
-                      className={`h-2 rounded-full transition-all duration-300 focus-visible:ring-2 focus-visible:ring-orange ${
-                        safeIndex === idx
-                          ? "w-6 bg-orange shadow-[0_0_8px_rgba(255,122,51,0.5)]"
-                          : "w-2 bg-border-soft hover:bg-ink-muted"
-                      }`}
+                  {isActive && (
+                    <motion.span
+                      layoutId="projects-filter-pill"
+                      transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                      className="absolute inset-0 rounded-full bg-orange"
+                      aria-hidden="true"
                     />
-                  ))}
-                </div>
-
-                {/* Numeric Counter & Autoplay Badge */}
-                <div className="flex items-center gap-3 font-mono text-xs text-ink-muted select-none">
-                  <span className="font-semibold tracking-wider">
-                    <span className="text-orange">{String(safeIndex + 1).padStart(2, "0")}</span>
-                    {" / "}
-                    <span>{String(filteredProjects.length).padStart(2, "0")}</span>
+                  )}
+                  <span className="relative z-10">
+                    {category === "ALL" ? "All" : category}
                   </span>
-                  <span
-                    className={`hidden sm:inline-flex items-center gap-1.5 text-[10px] px-2 py-0.5 rounded-full border ${
-                      isAutoPlayActive
-                        ? "bg-orange-soft border-orange/30 text-orange"
-                        : "bg-surface-2 border-border-soft text-ink-muted"
-                    }`}
-                  >
-                    <span
-                      className={`w-1 h-1 rounded-full ${
-                        isAutoPlayActive ? "bg-orange animate-pulse" : "bg-ink-muted"
-                      }`}
-                    />
-                    <span>{isAutoPlayActive ? "Auto Slide" : "Paused"}</span>
-                  </span>
-                </div>
-              </div>
-            )}
+                </button>
+              );
+            })}
           </div>
-        ) : (
-          /* Empty State */
-          <div className="text-center py-16 px-4 rounded-3xl border border-border-soft bg-surface my-6">
-            <div className="w-12 h-12 rounded-full bg-orange-soft border border-orange/30 text-orange flex items-center justify-center mx-auto mb-4">
-              <Search size={20} />
-            </div>
-            <p className="font-display font-medium text-lg text-ink mb-1.5">
-              No projects found matching &ldquo;{searchQuery}&rdquo;
-            </p>
-            <p className="text-xs text-ink-soft mb-6 max-w-md mx-auto leading-relaxed">
-              Try searching for technologies like React, Python, Node.js, Android, or clear your query.
+
+          <label className="relative flex items-center w-full md:w-64 shrink-0">
+            <span className="sr-only">Search projects</span>
+            <Search
+              size={15}
+              aria-hidden="true"
+              className="absolute left-3.5 text-ink-muted pointer-events-none"
+            />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder="Search title or tech..."
+              className="w-full h-10 pl-9 pr-9 rounded-full bg-surface/85 backdrop-blur-md border border-border-soft text-sm text-ink placeholder:text-ink-muted focus:border-orange/60 focus:outline-none transition-colors"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                aria-label="Clear search"
+                data-cursor-hover
+                className="absolute right-3 text-ink-muted hover:text-orange transition-colors"
+              >
+                <X size={14} />
+              </button>
+            )}
+          </label>
+        </div>
+
+        {/* Empty State */}
+        {filteredProjects.length === 0 ? (
+          <div className="mt-12 py-16 px-6 text-center rounded-2xl border border-dashed border-border bg-surface/75 backdrop-blur-md">
+            <p className="font-display text-lg text-ink">No projects match your filters.</p>
+            <p className="mt-1 text-sm text-ink-muted">
+              Try another keyword or reset the category filter.
             </p>
             <button
               type="button"
@@ -611,17 +547,56 @@ export default function Projects({
                 setSearchQuery("");
                 setFilter("ALL");
               }}
-              className="inline-flex items-center gap-2 text-xs font-mono font-semibold text-orange border border-orange/40 bg-orange-soft px-5 py-2.5 rounded-full hover:bg-orange/20 transition-colors"
+              data-cursor-hover
+              className="mt-5 px-5 py-2 rounded-full bg-orange text-bg font-mono text-xs font-semibold uppercase tracking-wider hover:brightness-110 transition-all"
             >
-              Clear Search &amp; Filters
+              Clear filters
             </button>
           </div>
+        ) : (
+          <>
+            {/* Desktop Scroll-Driven Circular Orbit View */}
+            {viewMode === "orbit" && (
+              <div className="hidden lg:block mt-2">
+                <ScrollOrbitStage projectsList={filteredProjects} onOpen={handleOpen} />
+              </div>
+            )}
+
+            {/* Mobile/Tablet always Grid, Desktop when Grid mode selected */}
+            <AnimatePresence mode="wait">
+              <motion.ul
+                key={`grid-${viewMode}`}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.2 }}
+                className={`mt-8 grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 ${
+                  viewMode === "orbit" ? "grid lg:hidden" : "grid"
+                }`}
+              >
+                {filteredProjects.map((project, index) => (
+                  <ProjectCardItem
+                    key={project.id}
+                    project={project}
+                    index={index}
+                    onOpen={handleOpen}
+                  />
+                ))}
+              </motion.ul>
+            </AnimatePresence>
+          </>
         )}
       </div>
 
-      {externalActiveProject === undefined && (
-        <ProjectModal project={internalActiveProject} onClose={() => setInternalActiveProject(null)} />
+      {activeProject === undefined && (
+        <ProjectModal project={internalProject} onClose={() => setInternalProject(null)} />
       )}
+      <ImageLightboxModal
+        images={ckdImages}
+        title={ckdPreview.title}
+        isOpen={showCkdPreview}
+        onClose={() => setShowCkdPreview(false)}
+      />
     </section>
   );
 }

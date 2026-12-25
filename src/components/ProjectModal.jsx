@@ -142,7 +142,7 @@ export default function ProjectModal({ project, onClose }) {
                       target="_blank"
                       rel="noreferrer"
                       data-cursor-hover
-                      className="inline-flex items-center gap-2 bg-orange text-bg font-medium px-5 py-2.5 rounded-full hover:brightness-110 shadow-[0_0_20px_rgba(255,122,51,0.3)] transition-all text-xs sm:text-sm"
+                      className="inline-flex items-center gap-2 bg-orange text-bg font-medium px-5 py-2.5 rounded-full hover:brightness-110 shadow-[0_0_20px_rgba(59,130,246,0.3)] transition-all text-xs sm:text-sm"
                     >
                       <span>Live Demo</span> <ExternalLink size={15} />
                     </a>

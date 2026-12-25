@@ -12,43 +12,43 @@
 @import "tailwindcss";
 
 :root {
-  --theme-bg: #0A0908;
-  --theme-bg-soft: #121110;
-  --theme-surface: #17150F;
-  --theme-surface-2: #1E1B15;
-  --theme-border: #2A2620;
-  --theme-border-soft: #201D18;
+  --theme-bg: #05080F;
+  --theme-bg-soft: #090F1C;
+  --theme-surface: #0D1526;
+  --theme-surface-2: #131E35;
+  --theme-border: #1E2E4D;
+  --theme-border-soft: #16223A;
 
-  --theme-orange: #FF7A33;
-  --theme-orange-dim: rgba(255, 122, 51, 0.15);
-  --theme-orange-soft: rgba(255, 122, 51, 0.10);
+  --theme-orange: #3B82F6;
+  --theme-orange-dim: rgba(59, 130, 246, 0.18);
+  --theme-orange-soft: rgba(59, 130, 246, 0.12);
 
-  --theme-ink: #F3EFE8;
-  --theme-ink-soft: #B8B2A6;
-  --theme-ink-muted: #756E62;
+  --theme-ink: #F8FAFC;
+  --theme-ink-soft: #CBD5E1;
+  --theme-ink-muted: #7B8CA8;
 
-  --theme-grain: rgba(255, 255, 255, 0.035);
-  --theme-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+  --theme-grain: rgba(255, 255, 255, 0.04);
+  --theme-shadow: 0 10px 34px rgba(0, 0, 0, 0.58);
 }
 
 [data-theme="light"] {
-  --theme-bg: #F7F5F2;
-  --theme-bg-soft: #EFECE6;
+  --theme-bg: #FFFFFF;
+  --theme-bg-soft: #F1F5F9;
   --theme-surface: #FFFFFF;
-  --theme-surface-2: #F2EFE9;
-  --theme-border: #E2DDD5;
-  --theme-border-soft: #EAE6DF;
+  --theme-surface-2: #EEF4FF;
+  --theme-border: #D8E2F0;
+  --theme-border-soft: #E6EDF7;
 
-  --theme-orange: #FF7A33;
-  --theme-orange-dim: rgba(255, 122, 51, 0.18);
-  --theme-orange-soft: rgba(255, 122, 51, 0.08);
+  --theme-orange: #2563EB;
+  --theme-orange-dim: rgba(37, 99, 235, 0.16);
+  --theme-orange-soft: rgba(37, 99, 235, 0.08);
 
-  --theme-ink: #1C1917;
-  --theme-ink-soft: #57534E;
-  --theme-ink-muted: #8C857B;
+  --theme-ink: #05080F;
+  --theme-ink-soft: #334155;
+  --theme-ink-muted: #64748B;
 
-  --theme-grain: rgba(0, 0, 0, 0.03);
-  --theme-shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
+  --theme-grain: rgba(15, 23, 42, 0.035);
+  --theme-shadow: 0 8px 30px rgba(15, 23, 42, 0.07);
 }
 
 @theme {
@@ -94,7 +94,7 @@
   html, body {
     background-color: var(--color-bg);
     color: var(--color-ink);
-    overflow-x: hidden;
+    overflow-x: clip;
     width: 100%;
   }
 
@@ -109,7 +109,7 @@
 
   ::selection {
     background: var(--color-orange);
-    color: #0A0908;
+    color: #FFFFFF;
   }
 
   :focus-visible {

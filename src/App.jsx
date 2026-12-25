@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
 import { ThemeProvider } from "./context/ThemeContext";
 import CustomCursor from "./components/CustomCursor";
 import ScrollProgress from "./components/ScrollProgress";
@@ -22,18 +21,9 @@ import BackToTop from "./components/BackToTop";
 import WhatsAppButton from "./components/WhatsAppButton";
 
 export default function App() {
-  const [loading, setLoading] = useState(true);
   const [activeProject, setActiveProject] = useState(null);
   const [pdfModalData, setPdfModalData] = useState(null);
   const [imageLightboxData, setImageLightboxData] = useState(null);
-
-  useEffect(() => {
-    const reduceMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    ).matches;
-    const timer = setTimeout(() => setLoading(false), reduceMotion ? 0 : 850);
-    return () => clearTimeout(timer);
-  }, []);
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -59,26 +49,6 @@ export default function App() {
 
   return (
     <ThemeProvider>
-      <AnimatePresence>
-        {loading && (
-          <motion.div
-            initial={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.4 }}
-            className="fixed inset-0 z-[200] bg-bg flex items-center justify-center"
-          >
-            <motion.span
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.5 }}
-              className="font-display font-bold text-3xl tracking-tight text-ink"
-            >
-              V<span className="text-orange">K</span>
-            </motion.span>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
       <CustomCursor />
       <ScrollProgress />
       <Navbar />
@@ -92,7 +62,6 @@ export default function App() {
         <Projects
           activeProject={activeProject}
           onOpen={setActiveProject}
-          onOpenLightbox={setImageLightboxData}
         />
         <Skills />
         <Journey />

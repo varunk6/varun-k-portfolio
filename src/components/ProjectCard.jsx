@@ -15,7 +15,7 @@ export default function ProjectCard({
 }) {
   const num = project.num || String(index + 1).padStart(2, "0");
   const isFeatured = Boolean(project.featured);
-  const isAVR = project.id === 10 || project.title === "AVR Stationery POS";
+  const isAVR = project.id === 8 || project.title === "AVR Stationery POS";
 
   const handleCardClick = () => {
     if (isSpacer) return;
@@ -56,7 +56,7 @@ export default function ProjectCard({
           ? "pointer-events-none opacity-0 select-none"
           : isActive
           ? isAVR
-            ? "border-orange/60 bg-surface shadow-[0_16px_40px_rgba(0,0,0,0.6),0_0_28px_rgba(255,122,51,0.25)] ring-1 ring-orange/30 cursor-pointer"
+            ? "border-orange/60 bg-surface shadow-[0_16px_40px_rgba(0,0,0,0.6),0_0_28px_rgba(59,130,246,0.25)] ring-1 ring-orange/30 cursor-pointer"
             : "border-border-soft bg-surface shadow-[0_16px_40px_rgba(0,0,0,0.5)] hover:border-orange/40 cursor-pointer"
           : "border-border-soft/60 bg-surface/90 shadow-lg cursor-pointer hover:border-orange/30"
       }`}

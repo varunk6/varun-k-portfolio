@@ -103,7 +103,7 @@ export default function Hero({ onOpenPdf }) {
               href="#projects"
               onClick={scrollTo("#projects")}
               data-cursor-hover
-              className="group inline-flex items-center justify-center gap-2 bg-orange text-bg font-medium px-6 py-3.5 rounded-full hover:brightness-110 hover:shadow-[0_0_30px_rgba(255,122,51,0.35)] transition-all text-sm"
+              className="group inline-flex items-center justify-center gap-2 bg-orange text-bg font-medium px-6 py-3.5 rounded-full hover:brightness-110 hover:shadow-[0_0_30px_rgba(59,130,246,0.35)] transition-all text-sm"
             >
               View My Work
               <ArrowRight
@@ -187,7 +187,7 @@ export default function Hero({ onOpenPdf }) {
           />
 
           {/* Exact Template Organic Pebble Shape Container */}
-          <div className="relative aspect-[4/5] rounded-[40%_60%_60%_40%/50%_40%_60%_50%] overflow-hidden border border-border bg-surface shadow-2xl group transition-all duration-500 hover:border-orange/50 hover:shadow-[0_0_40px_rgba(255,122,51,0.25)]">
+          <div className="relative aspect-[4/5] rounded-[40%_60%_60%_40%/50%_40%_60%_50%] overflow-hidden border border-border bg-surface shadow-2xl group transition-all duration-500 hover:border-orange/50 hover:shadow-[0_0_40px_rgba(59,130,246,0.25)]">
             {!imgError ? (
               <picture>
                 <source srcSet="/profile/varun-profile.webp" type="image/webp" />

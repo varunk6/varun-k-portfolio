@@ -14,19 +14,21 @@ export default function SectionHeading({
 }) {
   return (
     <div className={align === "center" ? "text-center" : "text-left"}>
-      <motion.div
-        initial={{ opacity: 0, y: 12 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: "-80px" }}
-        transition={{ duration: 0.5 }}
-        className={`flex items-center gap-2 font-mono text-xs tracking-[0.25em] uppercase mb-3 ${
-          align === "center" ? "justify-center" : ""
-        }`}
-      >
-        <span className="text-orange font-bold">{number}</span>
-        <span className="text-ink-muted">/</span>
-        <span className="text-ink-muted font-medium">{label}</span>
-      </motion.div>
+      {(number || label) && (
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: "-80px" }}
+          transition={{ duration: 0.5 }}
+          className={`flex items-center gap-2 font-mono text-xs tracking-[0.25em] uppercase mb-3 ${
+            align === "center" ? "justify-center" : ""
+          }`}
+        >
+          {number && <span className="text-orange font-bold">{number}</span>}
+          {number && label && <span className="text-ink-muted">/</span>}
+          {label && <span className="text-ink-muted font-medium">{label}</span>}
+        </motion.div>
+      )}
       <motion.h2
         initial={{ opacity: 0, y: 18 }}
         whileInView={{ opacity: 1, y: 0 }}

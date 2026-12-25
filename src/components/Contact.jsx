@@ -290,7 +290,7 @@ export default function Contact() {
           <button
             type="submit"
             data-cursor-hover
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-orange text-bg font-medium px-7 py-3.5 rounded-full hover:brightness-110 hover:shadow-[0_0_30px_rgba(255,122,51,0.3)] transition-all"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-orange text-bg font-medium px-7 py-3.5 rounded-full hover:brightness-110 hover:shadow-[0_0_30px_rgba(59,130,246,0.3)] transition-all"
           >
             Send Message
             <Send size={16} />

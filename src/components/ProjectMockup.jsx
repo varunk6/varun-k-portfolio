@@ -199,11 +199,11 @@ export default function ProjectMockup({ type, image, title, altText }) {
     return <VegetableMarketDashboard />;
   }
 
-  // Portrait Mobile & Game Screenshots (StudyMate, Cobra, Ludo, LifeMate)
+  // Portrait Mobile & Game Screenshots (StudyMate, LifeMate)
   // Presented in agency landscape canvas: ambient blurred backdrop + sharp centered phone device frame
   if (isPhone) {
     return (
-      <div className="relative w-full h-full bg-[#0A0908] overflow-hidden flex items-center justify-center select-none">
+      <div className="relative w-full h-full bg-[#05080F] overflow-hidden flex items-center justify-center select-none">
         {/* Ambient blurred backdrop from the actual screenshot */}
         <div
           aria-hidden="true"

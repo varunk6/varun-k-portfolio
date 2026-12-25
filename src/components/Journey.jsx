@@ -1,401 +1,250 @@
-import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
-import { 
-  GraduationCap, 
-  Award, 
-  Code2, 
-  Sparkles,
-} from "lucide-react";
+import { useRef } from "react";
+import { motion, useReducedMotion, useScroll, useSpring } from "framer-motion";
+import { GraduationCap, Award, Code2, Sparkles, ArrowRight } from "lucide-react";
 import SectionHeading from "./SectionHeading";
 
 const milestones = [
   {
     num: "01",
-    category: "EDUCATION",
+    phase: "LEARN",
+    category: "Education",
     title: "Dr. Mahalingam College of Engineering and Technology",
     subtitle: "B.Tech Information Technology",
     description:
       "Studying Information Technology with emphasis on computer science fundamentals, data structures, algorithms, and practical software engineering.",
     tags: ["Information Technology", "Computer Science", "Engineering"],
     icon: GraduationCap,
-    position: "above", // Desktop: card above timeline
   },
   {
     num: "02",
-    category: "EDUCATION",
+    phase: "FOUNDATION",
+    category: "Education",
     title: "Sri Krishna Matric Higher Secondary School",
     subtitle: "Higher Secondary Education",
     description:
       "Built core analytical, mathematical, and logical thinking foundations that sparked my passion for programming.",
     tags: ["Mathematics", "Science", "Academics"],
     icon: Award,
-    position: "below", // Desktop: card below timeline
   },
   {
     num: "03",
-    category: "DEVELOPMENT",
+    phase: "BUILD",
+    category: "Development",
     title: "Building Practical Software",
     subtitle: "Web, Mobile & Practical Systems",
     description:
       "Architected full-stack web platforms, responsive mobile apps, and practical management software with real database backends.",
     tags: ["React", "Node.js", "Android", "MySQL"],
     icon: Code2,
-    position: "above", // Desktop: card above timeline
   },
   {
     num: "04",
-    category: "CURRENT FOCUS",
+    phase: "CREATE",
+    category: "Current Focus",
     title: "Full Stack & Intelligent Systems",
     subtitle: "Continuous Evolution",
     description:
       "Actively building advanced web applications, exploring AI/ML integration, and engineering practical software solutions.",
     tags: ["Full Stack", "AI / ML", "Mobile Dev", "Systems"],
     icon: Sparkles,
-    position: "below", // Desktop: card below timeline
     isCurrent: true,
   },
 ];
 
-const timelineTrackPhases = [
-  { label: "LEARN", step: "01" },
-  { label: "BUILD", step: "02" },
-  { label: "EXPLORE", step: "03" },
-  { label: "CREATE", step: "04" },
-];
-
 export default function Journey() {
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(() => {
-    if (typeof window !== "undefined") {
-      return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    }
-    return false;
+  const timelineRef = useRef(null);
+  const reducedMotion = useReducedMotion();
+
+  const { scrollYProgress } = useScroll({
+    target: timelineRef,
+    offset: ["start 75%", "end 65%"],
   });
 
-  useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const handler = (e) => setPrefersReducedMotion(e.matches);
-    mq.addEventListener("change", handler);
-    return () => mq.removeEventListener("change", handler);
-  }, []);
+  const smoothLine = useSpring(scrollYProgress, {
+    stiffness: 110,
+    damping: 26,
+    mass: 0.35,
+  });
 
   return (
-    <section id="journey" className="relative py-14 sm:py-18 lg:py-20 overflow-hidden">
-      <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
-        {/* Section Header: 06 / JOURNEY */}
-        <div className="mb-8 sm:mb-10">
-          <SectionHeading
-            number="06"
-            label="JOURNEY"
-            title="My"
-            accent="Journey"
-            subtitle="From learning the fundamentals to building practical digital products."
-          />
-        </div>
+    <section
+      id="journey"
+      className="relative py-20 sm:py-24 lg:py-28 border-b border-border-soft/70"
+      aria-labelledby="journey-heading"
+    >
+      {/* Ambient blue radial glow */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute top-1/3 left-0 w-[340px] h-[340px] rounded-full bg-orange/8 blur-[120px]"
+      />
 
-        {/* ============================================================== */}
-        {/* DESKTOP LAYOUT (lg & xl): HORIZONTAL ALTERNATING TIMELINE       */}
-        {/* ============================================================== */}
-        <div className="hidden lg:block relative my-6">
-          
-          {/* Subtle Technology Rail Header Track */}
-          <div className="flex items-center justify-between px-6 mb-5 font-mono text-[11px] text-ink-muted tracking-[0.25em] uppercase">
-            <span className="flex items-center gap-2 text-[#FF6A00]">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#FF6A00] animate-pulse" />
-              MILESTONE TRAJECTORY
-            </span>
-            <div className="flex items-center gap-6">
-              {timelineTrackPhases.map((phase, idx) => (
-                <span key={phase.label} className="flex items-center gap-2">
-                  <span className="text-[#111111] dark:text-white font-semibold">{phase.label}</span>
-                  {idx < timelineTrackPhases.length - 1 && (
-                    <span className="text-ink-muted/30">→</span>
-                  )}
-                </span>
-              ))}
-            </div>
-            <span className="text-ink-muted">PERSONAL TIMELINE</span>
-          </div>
-
-          {/* 3-Row Grid: Top Cards, Middle Horizontal Rail & Nodes, Bottom Cards */}
-          <div className="relative">
-            
-            {/* CONTINUOUS HORIZONTAL TECHNOLOGY RAIL LINE */}
-            <div className="absolute left-6 right-6 top-1/2 -translate-y-1/2 h-[2px] bg-[#E7E1DA] dark:bg-white/10 rounded-full z-0 overflow-hidden">
-              <motion.div
-                initial={prefersReducedMotion ? { scaleX: 1 } : { scaleX: 0 }}
-                whileInView={{ scaleX: 1 }}
-                viewport={{ once: true, margin: "-60px" }}
-                transition={{ duration: 0.8, ease: "easeOut" }}
-                className="h-full bg-gradient-to-r from-[#FF6A00]/40 via-[#FF6A00] to-[#FF6A00] origin-left"
+      <div className="relative z-10 max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-start">
+          {/* LEFT: Sticky Narrative Header & Phase Compass */}
+          <div className="lg:col-span-4 lg:sticky lg:top-28">
+            <div id="journey-heading">
+              <SectionHeading
+                number="06"
+                label="JOURNEY"
+                title="My"
+                accent="Journey"
+                subtitle="From learning the fundamentals to building practical digital products."
               />
             </div>
 
-            {/* Subtle Circuit Nodes on Line */}
-            <div className="absolute left-6 right-6 top-1/2 -translate-y-1/2 flex items-center justify-between pointer-events-none z-0 px-10">
-              <div className="w-1.5 h-1.5 rounded-full bg-[#E7E1DA] dark:bg-white/30" />
-              <div className="w-1.5 h-1.5 rounded-full bg-[#FF6A00]/50" />
-              <div className="w-1.5 h-1.5 rounded-full bg-[#FF6A00]/50" />
-              <div className="w-1.5 h-1.5 rounded-full bg-[#E7E1DA] dark:bg-white/30" />
-            </div>
+            {/* Minimal Phase Compass */}
+            <div className="mt-8 hidden lg:flex flex-col gap-3 rounded-2xl border border-border-soft bg-surface/70 backdrop-blur-md p-5">
+              <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.2em] text-ink-muted">
+                <span>Trajectory</span>
+                <span className="text-orange font-semibold">01 → 04</span>
+              </div>
 
-            {/* FOUR COLUMNS GRID (Top Card / Node / Bottom Card) */}
-            <div className="grid grid-cols-4 gap-5 xl:gap-6 relative z-10">
+              <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px] font-medium text-ink-soft">
+                {milestones.map((m, idx) => (
+                  <span key={m.num} className="inline-flex items-center gap-1.5">
+                    <span className={m.isCurrent ? "text-orange font-semibold" : "text-ink"}>
+                      {m.phase}
+                    </span>
+                    {idx < milestones.length - 1 && (
+                      <ArrowRight size={11} className="text-ink-muted/60" aria-hidden="true" />
+                    )}
+                  </span>
+                ))}
+              </div>
+
+              {/* Scroll-linked Progress Track */}
+              <div className="mt-1 h-1 w-full rounded-full bg-surface-2 overflow-hidden" aria-hidden="true">
+                <motion.div
+                  style={{ scaleX: reducedMotion ? 1 : smoothLine }}
+                  className="h-full origin-left rounded-full bg-gradient-to-r from-orange/60 via-orange to-sky-300"
+                />
+              </div>
+
+              <p className="font-mono text-[10px] text-ink-muted flex items-center gap-2 pt-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-orange animate-pulse" aria-hidden="true" />
+                Currently pursuing B.Tech IT & building software
+              </p>
+            </div>
+          </div>
+
+          {/* RIGHT: Scroll-Linked Vertical Chapter Spine */}
+          <div ref={timelineRef} className="lg:col-span-8 relative pl-9 sm:pl-12">
+            {/* Static Track Line */}
+            <div
+              aria-hidden="true"
+              className="absolute left-[13px] sm:left-[17px] top-3 bottom-3 w-[2px] rounded-full bg-border"
+            />
+
+            {/* Live Scroll-Drawn Electric Blue Spine */}
+            <motion.div
+              aria-hidden="true"
+              style={{ scaleY: reducedMotion ? 1 : smoothLine }}
+              className="absolute left-[13px] sm:left-[17px] top-3 bottom-3 w-[2px] origin-top rounded-full bg-gradient-to-b from-sky-300 via-orange to-orange shadow-[0_0_14px_rgba(59,130,246,0.55)]"
+            />
+
+            <ol className="space-y-8 sm:space-y-10">
               {milestones.map((m, idx) => {
                 const Icon = m.icon;
-                const isAbove = m.position === "above";
 
                 return (
-                  <div key={m.num} className="flex flex-col items-center">
-                    
-                    {/* TOP SLOT (Above the timeline) */}
-                    <div className="w-full min-h-[250px] flex flex-col justify-end items-center">
-                      {isAbove ? (
-                        <motion.div
-                          initial={prefersReducedMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: -16 }}
-                          whileInView={{ opacity: 1, y: 0 }}
-                          viewport={{ once: true, margin: "-40px" }}
-                          transition={{ duration: 0.5, delay: idx * 0.08, ease: "easeOut" }}
-                          className="w-full flex flex-col items-center"
-                        >
-                          {/* Top Card using unified card design */}
-                          <div className="w-full rounded-[22px] p-5 xl:p-6 transition-all duration-300 shadow-sm hover:shadow-md hover:-translate-y-1 hover:border-[#FF6A00]/60 border border-[#E7E1DA] dark:border-white/10 bg-white dark:bg-[#0D0D0D] group">
-                            {/* Card Header with unified 42-46px icon container */}
-                            <div className="flex items-center justify-between gap-3 pb-3 mb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
-                              <div className="flex items-center gap-3">
-                                <div className="w-11 h-11 rounded-[13px] bg-[#FF6A00]/10 text-[#FF6A00] flex items-center justify-center shrink-0">
-                                  <Icon size={18} />
-                                </div>
-                                <div className="flex items-center gap-1.5">
-                                  <span className="font-mono text-xs font-bold text-[#FF6A00]">
-                                    {m.num}
-                                  </span>
-                                  <span className="font-mono text-xs font-bold tracking-wider uppercase text-[#111111] dark:text-white">
-                                    {m.category}
-                                  </span>
-                                </div>
-                              </div>
-                            </div>
+                  <motion.li
+                    key={m.num}
+                    initial={reducedMotion ? false : { opacity: 0, y: 24 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.2 }}
+                    transition={
+                      reducedMotion
+                        ? { duration: 0 }
+                        : { duration: 0.48, delay: Math.min(idx * 0.06, 0.2), ease: [0.22, 1, 0.36, 1] }
+                    }
+                    className="group relative"
+                  >
+                    {/* Glowing Timeline Node */}
+                    <span
+                      aria-hidden="true"
+                      className={`absolute -left-9 sm:-left-12 top-6 flex items-center justify-center w-7 h-7 sm:w-9 sm:h-9 rounded-full border-2 font-mono text-[10px] sm:text-[11px] font-bold transition-all duration-300 ${
+                        m.isCurrent
+                          ? "bg-orange border-orange text-bg shadow-[0_0_22px_rgba(59,130,246,0.65)] scale-110"
+                          : "bg-bg border-border text-orange group-hover:border-orange group-hover:shadow-[0_0_14px_rgba(59,130,246,0.35)]"
+                      }`}
+                    >
+                      {m.num}
+                    </span>
 
-                            <h3 className="font-display font-semibold text-sm xl:text-base text-[#111111] dark:text-white group-hover:text-[#FF6A00] transition-colors leading-snug mb-1">
-                              {m.title}
-                            </h3>
-                            <p className="font-mono text-xs text-[#FF6A00] mb-2">
-                              {m.subtitle}
-                            </p>
-                            <p className="text-xs text-[#6B6B6B] dark:text-[#A1A1A1] leading-relaxed mb-3">
-                              {m.description}
-                            </p>
-
-                            <div className="flex flex-wrap gap-1.5 pt-2 border-t border-black/[0.04] dark:border-white/[0.04]">
-                              {m.tags.map((tag) => (
-                                <span
-                                  key={tag}
-                                  className="font-mono text-[9px] px-2 py-0.5 rounded bg-[#F2EFE9] dark:bg-surface border border-black/5 dark:border-border-soft text-ink-soft"
-                                >
-                                  {tag}
-                                </span>
-                              ))}
-                            </div>
-                          </div>
-
-                          {/* Connecting vertical stem going down to the timeline node */}
-                          <div className="w-[2px] h-7 bg-gradient-to-b from-[#FF6A00]/60 to-[#FF6A00]" />
-                        </motion.div>
-                      ) : (
-                        // Faint Circuit Accent for empty top slot
-                        <div className="w-full h-full flex flex-col items-center justify-end pb-7 opacity-25">
-                          <div className="w-px h-10 border-l border-dashed border-[#FF6A00]" />
-                          <div className="w-1.5 h-1.5 rounded-full bg-[#FF6A00]" />
-                        </div>
-                      )}
-                    </div>
-
-                    {/* MIDDLE NODE: Numbered Milestone Circle matching icon container size */}
-                    <div className="relative my-1 flex items-center justify-center">
-                      <motion.div
-                        initial={prefersReducedMotion ? { scale: 1 } : { scale: 0.8, opacity: 0 }}
-                        whileInView={{ scale: 1, opacity: 1 }}
-                        viewport={{ once: true, margin: "-40px" }}
-                        transition={{ duration: 0.4, delay: idx * 0.1 }}
-                        className={`w-11 h-11 rounded-full flex items-center justify-center font-mono font-bold text-xs transition-all duration-300 ${
-                          m.isCurrent
-                            ? "bg-white dark:bg-[#0D0D0D] border-2 border-[#FF6A00] text-[#FF6A00] shadow-[0_0_18px_rgba(255,106,0,0.35)] ring-2 ring-[#FF6A00]/20 scale-105"
-                            : "bg-white dark:bg-[#0D0D0D] border border-[#E7E1DA] dark:border-white/20 text-[#111111] dark:text-white shadow-sm hover:border-[#FF6A00]/60"
-                        }`}
+                    {/* Editorial Chapter Card */}
+                    <article
+                      className={`relative overflow-hidden rounded-2xl border p-6 sm:p-7 transition-all duration-300 ${
+                        m.isCurrent
+                          ? "bg-surface border-orange/60 shadow-[0_10px_34px_rgba(59,130,246,0.14)]"
+                          : "bg-surface/65 border-border-soft hover:bg-surface hover:border-orange/45 hover:-translate-y-0.5 hover:shadow-[var(--theme-shadow)]"
+                      }`}
+                    >
+                      {/* Oversized Faint Watermark Number */}
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none select-none absolute -top-3 right-4 font-display font-bold text-6xl sm:text-7xl leading-none text-orange/[0.08] group-hover:text-orange/[0.15] transition-colors"
                       >
                         {m.num}
-                      </motion.div>
-                    </div>
+                      </span>
 
-                    {/* BOTTOM SLOT (Below the timeline) */}
-                    <div className="w-full min-h-[250px] flex flex-col justify-start items-center">
-                      {!isAbove ? (
-                        <motion.div
-                          initial={prefersReducedMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
-                          whileInView={{ opacity: 1, y: 0 }}
-                          viewport={{ once: true, margin: "-40px" }}
-                          transition={{ duration: 0.5, delay: idx * 0.08, ease: "easeOut" }}
-                          className="w-full flex flex-col items-center"
-                        >
-                          {/* Connecting vertical stem going down from the timeline node */}
-                          <div className="w-[2px] h-7 bg-gradient-to-b from-[#FF6A00] to-[#FF6A00]/60" />
-
-                          {/* Bottom Card using unified card design */}
-                          <div className={`w-full rounded-[22px] p-5 xl:p-6 transition-all duration-300 shadow-sm hover:shadow-md hover:-translate-y-1 hover:border-[#FF6A00]/60 border bg-white dark:bg-[#0D0D0D] group ${
-                            m.isCurrent
-                              ? "border-[#FF6A00] shadow-[0_0_25px_rgba(255,106,0,0.12)]"
-                              : "border-[#E7E1DA] dark:border-white/10"
-                          }`}>
-                            {/* Card Header with unified 42-46px icon container */}
-                            <div className="flex items-center justify-between gap-3 pb-3 mb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
-                              <div className="flex items-center gap-3">
-                                <div className="w-11 h-11 rounded-[13px] bg-[#FF6A00]/10 text-[#FF6A00] flex items-center justify-center shrink-0">
-                                  <Icon size={18} />
-                                </div>
-                                <div className="flex items-center gap-1.5">
-                                  <span className="font-mono text-xs font-bold text-[#FF6A00]">
-                                    {m.num}
-                                  </span>
-                                  <span className="font-mono text-xs font-bold tracking-wider uppercase text-[#111111] dark:text-white">
-                                    {m.category}
-                                  </span>
-                                </div>
-                              </div>
-
-                              {m.isCurrent && (
-                                <span className="font-mono text-[9px] tracking-wider uppercase px-2 py-0.5 rounded-full bg-[#FF6A00] text-black font-bold">
-                                  ACTIVE
-                                </span>
-                              )}
-                            </div>
-
-                            <h3 className="font-display font-semibold text-sm xl:text-base text-[#111111] dark:text-white group-hover:text-[#FF6A00] transition-colors leading-snug mb-1">
-                              {m.title}
-                            </h3>
-                            <p className="font-mono text-xs text-[#FF6A00] mb-2">
-                              {m.subtitle}
-                            </p>
-                            <p className="text-xs text-[#6B6B6B] dark:text-[#A1A1A1] leading-relaxed mb-3">
-                              {m.description}
-                            </p>
-
-                            <div className="flex flex-wrap gap-1.5 pt-2 border-t border-black/[0.04] dark:border-white/[0.04]">
-                              {m.tags.map((tag) => (
-                                <span
-                                  key={tag}
-                                  className="font-mono text-[9px] px-2 py-0.5 rounded bg-[#F2EFE9] dark:bg-surface border border-black/5 dark:border-border-soft text-ink-soft"
-                                >
-                                  {tag}
-                                </span>
-                              ))}
-                            </div>
+                      {/* Meta Header */}
+                      <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 mb-4">
+                        <div className="flex items-center gap-3">
+                          <span
+                            className={`flex items-center justify-center w-9 h-9 rounded-xl shrink-0 transition-colors ${
+                              m.isCurrent
+                                ? "bg-orange text-bg"
+                                : "bg-orange-soft text-orange group-hover:bg-orange group-hover:text-bg"
+                            }`}
+                          >
+                            <Icon size={17} />
+                          </span>
+                          <div className="flex items-center gap-2 font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.16em]">
+                            <span className="text-orange font-semibold">{m.phase}</span>
+                            <span className="text-ink-muted">/</span>
+                            <span className="text-ink-muted">{m.category}</span>
                           </div>
-                        </motion.div>
-                      ) : (
-                        // Faint Circuit Accent for empty bottom slot
-                        <div className="w-full h-full flex flex-col items-center justify-start pt-7 opacity-25">
-                          <div className="w-1.5 h-1.5 rounded-full bg-[#FF6A00]" />
-                          <div className="w-px h-10 border-l border-dashed border-[#FF6A00]" />
                         </div>
-                      )}
-                    </div>
 
-                  </div>
-                );
-              })}
-            </div>
-
-          </div>
-
-        </div>
-
-        {/* ============================================================== */}
-        {/* MOBILE & TABLET LAYOUT (< lg): VERTICAL TIMELINE               */}
-        {/* ============================================================== */}
-        <div className="lg:hidden relative pl-6 sm:pl-10">
-          {/* Vertical Timeline Guide Line on the left */}
-          <div className="absolute left-[13px] sm:left-[19px] top-6 bottom-6 w-[2px] bg-gradient-to-b from-[#FF6A00] via-[#FF6A00]/50 to-transparent" />
-
-          <div className="space-y-6 sm:space-y-8">
-            {milestones.map((m, idx) => {
-              const Icon = m.icon;
-              return (
-                <motion.div
-                  key={`mob-${m.num}`}
-                  initial={prefersReducedMotion ? { opacity: 1, x: 0 } : { opacity: 0, x: -16 }}
-                  whileInView={{ opacity: 1, x: 0 }}
-                  viewport={{ once: true, margin: "-40px" }}
-                  transition={{ duration: 0.5, delay: idx * 0.08, ease: "easeOut" }}
-                  className="relative group"
-                >
-                  {/* Numbered Milestone Node Circle on the Left Line */}
-                  <div
-                    aria-hidden="true"
-                    className={`absolute -left-[27px] sm:-left-[35px] top-4 w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center font-mono text-xs font-bold transition-transform ${
-                      m.isCurrent
-                        ? "bg-white dark:bg-[#0D0D0D] border-2 border-[#FF6A00] text-[#FF6A00] shadow-[0_0_15px_rgba(255,106,0,0.3)] scale-105"
-                        : "bg-white dark:bg-[#0D0D0D] border border-[#E7E1DA] dark:border-white/20 text-[#111111] dark:text-white shadow-sm"
-                    }`}
-                  >
-                    {m.num}
-                  </div>
-
-                  {/* Glassmorphic Card matching exact Skills card styling */}
-                  <div className={`rounded-[22px] p-5 sm:p-6 transition-all duration-300 shadow-sm border bg-white dark:bg-[#0D0D0D] ${
-                    m.isCurrent
-                      ? "border-[#FF6A00] shadow-[0_4px_20px_rgba(255,106,0,0.12)]"
-                      : "border-[#E7E1DA] dark:border-white/10"
-                  }`}>
-                    {/* Header */}
-                    <div className="flex items-center justify-between gap-3 pb-3 mb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
-                      <div className="flex items-center gap-3">
-                        <div className="w-11 h-11 rounded-[13px] bg-[#FF6A00]/10 text-[#FF6A00] flex items-center justify-center shrink-0">
-                          <Icon size={18} />
-                        </div>
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-mono text-xs font-bold text-[#FF6A00]">
-                            {m.num}
+                        {m.isCurrent && (
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-orange-soft border border-orange/35 font-mono text-[10px] font-semibold uppercase tracking-wider text-orange">
+                            <span className="w-1.5 h-1.5 rounded-full bg-orange animate-pulse" aria-hidden="true" />
+                            Active Now
                           </span>
-                          <span className="font-mono text-xs font-bold tracking-wider uppercase text-[#111111] dark:text-white">
-                            {m.category}
-                          </span>
-                        </div>
+                        )}
                       </div>
 
-                      {m.isCurrent && (
-                        <span className="font-mono text-[9px] tracking-wider uppercase px-2 py-0.5 rounded-full bg-[#FF6A00] text-black font-bold">
-                          ACTIVE
-                        </span>
-                      )}
-                    </div>
+                      {/* Title & Subtitle */}
+                      <h3 className="relative z-10 font-display font-semibold text-xl sm:text-2xl tracking-tight text-ink group-hover:text-orange transition-colors leading-snug">
+                        {m.title}
+                      </h3>
+                      <p className="relative z-10 mt-1 font-mono text-xs sm:text-[13px] text-orange font-medium">
+                        {m.subtitle}
+                      </p>
 
-                    <h3 className="font-display font-semibold text-base sm:text-lg text-[#111111] dark:text-white group-hover:text-[#FF6A00] transition-colors leading-snug mb-1">
-                      {m.title}
-                    </h3>
-                    <p className="font-mono text-xs text-[#FF6A00] mb-2">
-                      {m.subtitle}
-                    </p>
-                    <p className="text-xs text-[#6B6B6B] dark:text-[#A1A1A1] leading-relaxed mb-3">
-                      {m.description}
-                    </p>
+                      {/* Description */}
+                      <p className="relative z-10 mt-3 text-sm sm:text-[15px] text-ink-soft leading-relaxed max-w-2xl">
+                        {m.description}
+                      </p>
 
-                    <div className="flex flex-wrap gap-1.5 pt-2 border-t border-black/[0.04] dark:border-white/[0.04]">
-                      {m.tags.map((tag) => (
-                        <span
-                          key={tag}
-                          className="font-mono text-[9px] px-2 py-0.5 rounded bg-[#F2EFE9] dark:bg-surface border border-black/5 dark:border-border-soft text-ink-soft"
-                        >
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                </motion.div>
-              );
-            })}
+                      {/* Tags */}
+                      <div className="relative z-10 mt-5 pt-4 border-t border-border-soft/80 flex flex-wrap gap-2">
+                        {m.tags.map((tag) => (
+                          <span
+                            key={tag}
+                            className="px-2.5 py-1 rounded-lg bg-surface-2 border border-border-soft font-mono text-[11px] text-ink-muted"
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                    </article>
+                  </motion.li>
+                );
+              })}
+            </ol>
           </div>
         </div>
-
       </div>
     </section>
   );

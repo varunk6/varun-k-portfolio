@@ -48,7 +48,7 @@ export function ThemeProvider({ children }) {
 
       const meta = document.querySelector('meta[name="theme-color"]');
       if (meta) {
-        meta.setAttribute("content", active === "light" ? "#F7F5F2" : "#0A0908");
+        meta.setAttribute("content", active === "light" ? "#FFFFFF" : "#05080F");
       }
     };
 

@@ -204,7 +204,7 @@ export default function FeaturedProject({ project, onOpen }) {
                   type="button"
                   data-cursor-hover
                   onClick={() => onOpen(project)}
-                  className="group inline-flex items-center justify-center gap-2 bg-orange text-bg font-medium px-6 py-3 rounded-full hover:brightness-110 hover:shadow-[0_0_25px_rgba(255,122,51,0.35)] transition-all text-sm"
+                  className="group inline-flex items-center justify-center gap-2 bg-orange text-bg font-medium px-6 py-3 rounded-full hover:brightness-110 hover:shadow-[0_0_25px_rgba(59,130,246,0.35)] transition-all text-sm"
                 >
                   <span>View Project Details</span>
                   <ArrowUpRight

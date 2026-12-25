@@ -38,7 +38,7 @@ npm run preview   # preview the production build
 Everything content-related lives in `src/data/`, so you never need to touch
 component code to update the site:
 
-- `src/data/projects.js` — all 10 projects (title, description, features,
+- `src/data/projects.js` — all 8 projects (title, description, features,
   technologies, image path, GitHub/live links, featured flag, category)
 - `src/data/skills.js` — skill groups and proficiency labels
 - `src/data/navigation.js` — nav links, social links, journey timeline

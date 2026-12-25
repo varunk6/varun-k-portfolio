@@ -1,7 +1,8 @@
-import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
+import { useState, useEffect, useRef } from "react";
+import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
 import { Code2, Smartphone, Brain, Puzzle } from "lucide-react";
 import SectionHeading from "./SectionHeading";
+import "./AboutRobot.css";
 
 const cards = [
   {
@@ -49,6 +50,142 @@ const floatAnimations = [
   { y: [3, -3, 3], duration: 5.6, delay: 2.1 },
 ];
 
+const holoParticles = [
+  { left: "20%", bottom: "26%", size: 4, dur: "4.6s", delay: "0s" },
+  { left: "78%", bottom: "32%", size: 3, dur: "5.2s", delay: "0.8s" },
+  { left: "34%", bottom: "20%", size: 3, dur: "4.1s", delay: "1.6s" },
+  { left: "66%", bottom: "22%", size: 4, dur: "5.5s", delay: "2.3s" },
+  { left: "50%", bottom: "18%", size: 3, dur: "4.8s", delay: "3.1s" },
+];
+
+function HoloRobot3D({ sizeClass, reducedMotion, showBadge = true }) {
+  const stageRef = useRef(null);
+  const pointerX = useMotionValue(0);
+  const pointerY = useMotionValue(0);
+
+  const rotateY = useSpring(useTransform(pointerX, [-0.5, 0.5], [-16, 16]), {
+    stiffness: 180,
+    damping: 22,
+  });
+  const rotateX = useSpring(useTransform(pointerY, [-0.5, 0.5], [14, -14]), {
+    stiffness: 180,
+    damping: 22,
+  });
+  const eyeX = useSpring(useTransform(pointerX, [-0.5, 0.5], [-5, 5]), {
+    stiffness: 220,
+    damping: 20,
+  });
+  const eyeY = useSpring(useTransform(pointerY, [-0.5, 0.5], [-4, 4]), {
+    stiffness: 220,
+    damping: 20,
+  });
+
+  const handleMove = (e) => {
+    if (reducedMotion || !stageRef.current) return;
+    const rect = stageRef.current.getBoundingClientRect();
+    pointerX.set((e.clientX - rect.left) / rect.width - 0.5);
+    pointerY.set((e.clientY - rect.top) / rect.height - 0.5);
+  };
+
+  const handleLeave = () => {
+    pointerX.set(0);
+    pointerY.set(0);
+  };
+
+  return (
+    <div
+      ref={stageRef}
+      onMouseMove={handleMove}
+      onMouseLeave={handleLeave}
+      style={{ perspective: 900 }}
+      className={`relative z-20 ${sizeClass}`}
+      role="img"
+      aria-label="Interactive animated 3D futuristic developer robot"
+    >
+      <motion.div
+        style={reducedMotion ? undefined : { rotateX, rotateY }}
+        className="holo-robot-shell w-full h-full p-1.5"
+      >
+        <div className="holo-robot-inner">
+          {/* Holographic Blueprint Grid */}
+          <div className="holo-grid" aria-hidden="true" />
+
+          {/* Sweeping Video-like Scan Beam */}
+          <div className="holo-scan-beam" aria-hidden="true" />
+
+          {/* Rising Telemetry Particles */}
+          {holoParticles.map((p, idx) => (
+            <span
+              key={idx}
+              aria-hidden="true"
+              className="holo-particle"
+              style={{
+                left: p.left,
+                bottom: p.bottom,
+                width: p.size,
+                height: p.size,
+                "--p-dur": p.dur,
+                "--p-delay": p.delay,
+              }}
+            />
+          ))}
+
+          {/* Glowing Pedestal */}
+          <div className="holo-pedestal" aria-hidden="true" />
+
+          {/* Articulated 3D Ceramic White-Blue-Black Robot */}
+          <div className="robot-rig" aria-hidden="true">
+            <div className="robot-antenna">
+              <span className="robot-antenna-orb" />
+            </div>
+
+            <div className="robot-head-wrap">
+              <span className="robot-ear robot-ear--left" />
+              <div className="robot-helmet">
+                <div className="robot-visor">
+                  <motion.div
+                    style={reducedMotion ? undefined : { x: eyeX, y: eyeY }}
+                    className="robot-eyes"
+                  >
+                    <span className="robot-eye" />
+                    <span className="robot-eye" />
+                  </motion.div>
+                  <div className="robot-mouth">
+                    <span />
+                    <span />
+                    <span />
+                    <span />
+                    <span />
+                  </div>
+                </div>
+              </div>
+              <span className="robot-ear robot-ear--right" />
+            </div>
+
+            <div className="robot-neck" />
+
+            <div className="robot-torso">
+              <span className="robot-shoulder robot-shoulder--left" />
+              <span className="robot-core" />
+              <span className="robot-shoulder robot-shoulder--right" />
+            </div>
+          </div>
+
+          {/* Minimalist Live 3D Brand Pill */}
+          {showBadge && (
+            <div className="absolute bottom-3 inset-x-0 flex items-center justify-center pointer-events-none z-10">
+              <span className="inline-flex items-center gap-1.5 font-mono text-[9px] tracking-widest text-blue-300 font-semibold bg-[#05080F]/85 px-2.5 py-0.5 rounded-full border border-[#3B82F6]/35 shadow-sm">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#3B82F6] animate-pulse" />
+                LIVE 3D // AI CORE
+              </span>
+            </div>
+          )}
+        </div>
+      </motion.div>
+    </div>
+  );
+}
+
 export default function About() {
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(() => {
     if (typeof window !== "undefined") {
@@ -67,14 +204,9 @@ export default function About() {
   return (
     <section id="about" className="relative py-20 md:py-28 overflow-hidden">
       <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 grid md:grid-cols-[0.88fr_1.12fr] lg:grid-cols-[0.82fr_1.18fr] gap-12 lg:gap-14 items-center">
-        {/* LEFT COLUMN: 01 / INTRO + ABOUT ME + PARAGRAPH */}
+        {/* LEFT COLUMN: ABOUT ME + PARAGRAPH */}
         <div className="z-10">
-          <SectionHeading
-            number="01"
-            label="INTRO"
-            title="About"
-            accent="Me"
-          />
+          <SectionHeading title="About" accent="Me" />
           <motion.p
             initial={{ opacity: 0, y: 16 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -88,13 +220,13 @@ export default function About() {
           </motion.p>
         </div>
 
-        {/* RIGHT COLUMN: 3D DEVELOPER ROBOT TECHNOLOGY COMPOSITION */}
+        {/* RIGHT COLUMN: INTERACTIVE 3D ROBOT TECHNOLOGY COMPOSITION */}
         <div className="relative">
-          {/* DESKTOP/TABLET COMPOSITION (md and up): 3D ROBOT WITH 4 FLOATING CARDS */}
+          {/* DESKTOP/TABLET COMPOSITION (md and up) */}
           <div className="hidden md:flex relative w-full min-h-[520px] lg:min-h-[580px] items-center justify-center select-none">
             {/* Ambient Background Aura */}
             <div
-              className="absolute w-72 h-72 sm:w-80 sm:h-80 rounded-full bg-gradient-to-tr from-sky-500/15 via-[#FF6A00]/15 to-indigo-600/15 blur-3xl pointer-events-none"
+              className="absolute w-72 h-72 sm:w-80 sm:h-80 rounded-full bg-gradient-to-tr from-sky-500/15 via-[#3B82F6]/20 to-indigo-600/15 blur-3xl pointer-events-none"
               aria-hidden="true"
             />
 
@@ -106,8 +238,8 @@ export default function About() {
             >
               <defs>
                 <linearGradient id="robotLineGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#FF6A00" stopOpacity="0.55" />
-                  <stop offset="100%" stopColor="#38BDF8" stopOpacity="0.25" />
+                  <stop offset="0%" stopColor="#3B82F6" stopOpacity="0.6" />
+                  <stop offset="100%" stopColor="#60A5FA" stopOpacity="0.22" />
                 </linearGradient>
               </defs>
               {cards.map((c) => (
@@ -120,7 +252,7 @@ export default function About() {
                   stroke="url(#robotLineGrad)"
                   strokeWidth="1.2"
                   strokeDasharray="3 4"
-                  opacity="0.55"
+                  opacity="0.6"
                 />
               ))}
             </svg>
@@ -129,13 +261,12 @@ export default function About() {
             <motion.div
               animate={prefersReducedMotion ? {} : { rotate: 360 }}
               transition={{ duration: 34, repeat: Infinity, ease: "linear" }}
-              className="absolute w-[300px] h-[120px] lg:w-[340px] lg:h-[135px] pointer-events-none z-10"
+              className="absolute w-[310px] h-[126px] lg:w-[350px] lg:h-[140px] pointer-events-none z-10"
               style={{ transform: "rotate(-24deg)" }}
               aria-hidden="true"
             >
-              <div className="w-full h-full rounded-[50%] border border-[#FF6A00]/40 shadow-[0_0_15px_rgba(255,106,0,0.22)] border-dashed relative">
-                {/* Glowing Satellite Marker */}
-                <div className="absolute top-1/2 -left-1 w-2.5 h-2.5 rounded-full bg-[#FF6A00] shadow-[0_0_10px_#FF6A00] animate-pulse" />
+              <div className="w-full h-full rounded-[50%] border border-[#3B82F6]/45 shadow-[0_0_15px_rgba(59,130,246,0.22)] border-dashed relative">
+                <div className="absolute top-1/2 -left-1 w-2.5 h-2.5 rounded-full bg-[#3B82F6] shadow-[0_0_10px_#3B82F6] animate-pulse" />
               </div>
             </motion.div>
 
@@ -143,53 +274,20 @@ export default function About() {
             <motion.div
               animate={prefersReducedMotion ? {} : { rotate: -360 }}
               transition={{ duration: 44, repeat: Infinity, ease: "linear" }}
-              className="absolute w-[320px] h-[125px] lg:w-[360px] lg:h-[145px] pointer-events-none z-10"
+              className="absolute w-[330px] h-[132px] lg:w-[372px] lg:h-[150px] pointer-events-none z-10"
               style={{ transform: "rotate(32deg)" }}
               aria-hidden="true"
             >
-              <div className="w-full h-full rounded-[50%] border border-sky-400/30 shadow-[0_0_12px_rgba(56,189,248,0.2)] relative">
-                {/* Cyan Telemetry Node */}
+              <div className="w-full h-full rounded-[50%] border border-sky-400/35 shadow-[0_0_12px_rgba(56,189,248,0.2)] relative">
                 <div className="absolute top-0 right-1/4 w-2 h-2 rounded-full bg-sky-400 shadow-[0_0_8px_#38BDF8]" />
               </div>
             </motion.div>
 
-            {/* CENTRAL 3D DEVELOPER ROBOT (Replacing the Earth completely) */}
-            <motion.div
-              animate={
-                prefersReducedMotion
-                  ? { y: 0 }
-                  : {
-                      y: [-4, 4, -4],
-                      transition: { duration: 6, repeat: Infinity, ease: "easeInOut" }
-                    }
-              }
-              className="relative w-52 h-52 sm:w-60 sm:h-60 lg:w-68 lg:h-68 rounded-full overflow-hidden p-1.5 border border-white/20 bg-[#080808]/90 shadow-[0_0_50px_rgba(255,106,0,0.25),0_0_30px_rgba(56,189,248,0.2)] z-20 group"
-            >
-              <div className="relative w-full h-full rounded-full overflow-hidden border border-[#FF6A00]/40">
-                <picture>
-                  <source srcSet="/robot-developer.webp" type="image/webp" />
-                  <img
-                    src="/robot-developer.jpg"
-                    alt="3D futuristic developer robot representing technology and software development"
-                    loading="lazy"
-                    className="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105 select-none"
-                  />
-                </picture>
-
-                {/* Spherical Specular Shading & Volumetric Overlay */}
-                <div
-                  className="absolute inset-0 rounded-full pointer-events-none shadow-[inset_-8px_-8px_20px_rgba(0,0,0,0.8),inset_6px_6px_18px_rgba(255,106,0,0.2)] bg-gradient-to-t from-black/50 via-transparent to-transparent"
-                  aria-hidden="true"
-                />
-
-                {/* Minimalist Centered Brand Overlay */}
-                <div className="absolute bottom-2.5 inset-x-0 flex items-center justify-center pointer-events-none">
-                  <span className="font-mono text-[9px] tracking-widest text-[#FF6A00] font-bold bg-[#080808]/85 px-2.5 py-0.5 rounded-full border border-[#FF6A00]/30 shadow-sm">
-                    VARUN K // DEV
-                  </span>
-                </div>
-              </div>
-            </motion.div>
+            {/* LIVE INTERACTIVE 3D HOLOGRAPHIC ROBOT */}
+            <HoloRobot3D
+              sizeClass="w-56 h-56 lg:w-68 lg:h-68"
+              reducedMotion={prefersReducedMotion}
+            />
 
             {/* FOUR FLOATING GLASS CARDS SURROUNDING THE ROBOT */}
             {cards.map((card, i) => {
@@ -222,17 +320,17 @@ export default function About() {
                         }
                   }
                   tabIndex={0}
-                  className={`absolute ${card.desktopClass} z-30 w-52 sm:w-56 lg:w-60 group/interest rounded-2xl border border-border-soft bg-surface/90 backdrop-blur-md p-3.5 sm:p-4 transition-all duration-300 shadow-[0_8px_30px_rgba(0,0,0,0.35)] hover:border-[#FF6A00]/50 hover:shadow-[0_12px_35px_rgba(255,106,0,0.2)] focus-visible:ring-2 focus-visible:ring-[#FF6A00] cursor-default`}
+                  className={`absolute ${card.desktopClass} z-30 w-52 sm:w-56 lg:w-60 group/interest rounded-2xl border border-border-soft bg-surface/90 backdrop-blur-md p-3.5 sm:p-4 transition-all duration-300 shadow-[0_8px_30px_rgba(0,0,0,0.35)] hover:border-[#3B82F6]/50 hover:shadow-[0_12px_35px_rgba(59,130,246,0.2)] focus-visible:ring-2 focus-visible:ring-[#3B82F6] cursor-default`}
                 >
                   <div className="flex items-center justify-between gap-2 mb-2">
-                    <span className="font-mono text-xs font-bold text-[#FF6A00]">
+                    <span className="font-mono text-xs font-bold text-[#3B82F6]">
                       {card.num}
                     </span>
-                    <div className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-orange-soft text-[#FF6A00] transition-colors group-hover/interest:bg-[#FF6A00]/20">
+                    <div className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-orange-soft text-[#3B82F6] transition-colors group-hover/interest:bg-[#3B82F6]/20">
                       <Icon size={16} />
                     </div>
                   </div>
-                  <p className="font-display font-semibold text-sm sm:text-base text-ink mb-1 group-hover/interest:text-[#FF6A00] transition-colors">
+                  <p className="font-display font-semibold text-sm sm:text-base text-ink mb-1 group-hover/interest:text-[#3B82F6] transition-colors">
                     {card.title}
                   </p>
                   <p className="text-xs text-ink-muted leading-relaxed">
@@ -243,46 +341,33 @@ export default function About() {
             })}
           </div>
 
-          {/* MOBILE VIEWPORT COMPOSITION (< md): STACKED VERTICALLY */}
+          {/* MOBILE VIEWPORT COMPOSITION (< md) */}
           <div className="md:hidden flex flex-col items-center">
-            {/* 3D Robot Centered with Orbital Rings */}
-            <div className="relative w-48 h-48 sm:w-56 sm:h-56 my-6 flex items-center justify-center select-none">
-              {/* Ambient Aura */}
+            <div className="relative w-52 h-52 sm:w-60 sm:h-60 my-6 flex items-center justify-center select-none">
               <div
-                className="absolute w-52 h-52 rounded-full bg-gradient-to-tr from-sky-500/15 via-[#FF6A00]/15 to-indigo-600/15 blur-2xl pointer-events-none"
+                className="absolute w-56 h-56 rounded-full bg-gradient-to-tr from-sky-500/15 via-[#3B82F6]/20 to-indigo-600/15 blur-2xl pointer-events-none"
                 aria-hidden="true"
               />
 
-              {/* Mobile Orbital Ring */}
               <motion.div
                 animate={prefersReducedMotion ? {} : { rotate: 360 }}
                 transition={{ duration: 30, repeat: Infinity, ease: "linear" }}
-                className="absolute w-[250px] h-[100px] pointer-events-none z-10"
+                className="absolute w-[256px] h-[106px] pointer-events-none z-10"
                 style={{ transform: "rotate(-20deg)" }}
                 aria-hidden="true"
               >
-                <div className="w-full h-full rounded-[50%] border border-[#FF6A00]/40 border-dashed relative">
-                  <div className="absolute top-1/2 -left-1 w-2 h-2 rounded-full bg-[#FF6A00] shadow-[0_0_8px_#FF6A00]" />
+                <div className="w-full h-full rounded-[50%] border border-[#3B82F6]/45 border-dashed relative">
+                  <div className="absolute top-1/2 -left-1 w-2 h-2 rounded-full bg-[#3B82F6] shadow-[0_0_8px_#3B82F6]" />
                 </div>
               </motion.div>
 
-              {/* Robot Frame */}
-              <div className="relative w-40 h-40 sm:w-48 sm:h-48 rounded-full overflow-hidden p-1 border border-white/20 bg-[#080808]/90 shadow-[0_0_40px_rgba(255,106,0,0.25)] z-20">
-                <div className="w-full h-full rounded-full overflow-hidden border border-[#FF6A00]/30">
-                  <picture>
-                    <source srcSet="/robot-developer.webp" type="image/webp" />
-                    <img
-                      src="/robot-developer.jpg"
-                      alt="3D futuristic developer robot representing technology and software development"
-                      loading="lazy"
-                      className="w-full h-full object-cover object-center"
-                    />
-                  </picture>
-                </div>
-              </div>
+              <HoloRobot3D
+                sizeClass="w-48 h-48 sm:w-52 sm:h-52"
+                reducedMotion={prefersReducedMotion}
+                showBadge={false}
+              />
             </div>
 
-            {/* Four Interest Cards Stacked Below Robot (2x2 grid on small screens) */}
             <div className="w-full grid xs:grid-cols-2 gap-3.5 mt-2">
               {cards.map((card, i) => {
                 const Icon = card.icon;
@@ -294,17 +379,17 @@ export default function About() {
                     viewport={{ once: true, margin: "-40px" }}
                     transition={{ duration: 0.45, delay: i * 0.08 }}
                     tabIndex={0}
-                    className="group/mcard relative rounded-2xl border border-border-soft bg-surface/90 backdrop-blur-md p-4 transition-all duration-300 shadow-md hover:border-[#FF6A00]/50 focus-visible:ring-2 focus-visible:ring-[#FF6A00]"
+                    className="group/mcard relative rounded-2xl border border-border-soft bg-surface/90 backdrop-blur-md p-4 transition-all duration-300 shadow-md hover:border-[#3B82F6]/50 focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
                   >
                     <div className="flex items-center justify-between gap-2 mb-2.5">
-                      <span className="font-mono text-xs font-bold text-[#FF6A00]">
+                      <span className="font-mono text-xs font-bold text-[#3B82F6]">
                         {card.num}
                       </span>
-                      <div className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-orange-soft text-[#FF6A00] group-hover/mcard:bg-[#FF6A00]/20 transition-colors">
+                      <div className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-orange-soft text-[#3B82F6] group-hover/mcard:bg-[#3B82F6]/20 transition-colors">
                         <Icon size={16} />
                       </div>
                     </div>
-                    <p className="font-display font-semibold text-base text-ink mb-1 group-hover/mcard:text-[#FF6A00] transition-colors">
+                    <p className="font-display font-semibold text-base text-ink mb-1 group-hover/mcard:text-[#3B82F6] transition-colors">
                       {card.title}
                     </p>
                     <p className="text-xs text-ink-muted leading-relaxed">
